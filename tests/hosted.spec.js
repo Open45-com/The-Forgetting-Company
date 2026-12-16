@@ -84,7 +84,12 @@ async function setup(page, width = 1100, mode = "cases") {
             items[2].excerpt = "Archive the notice.";
           } else
             items[1].excerpt =
-              "Send exceptions to the regional reviewer with the supporting documents.";
+              "Send exceptions to the regional review portal with the supporting documents.";
+          if (payload.key === "BIZ-99") {
+            items[0].excerpt =
+              "Verify the partner notice.\nGet Channels sign-off before proceeding.\nRecord the decision.";
+            items[1].excerpt = "Obtain approval from Channels.";
+          }
           if (payload.check)
             items.push({
               key: "BIZ-41",
@@ -162,6 +167,7 @@ test("production iframe guides an entirely clickable rehearsal, review, repair a
   await page.screenshot({ path: ".local/attempt.png" });
   await click("Log a help request");
   await click("I’m blocked here");
+  await click("Route missing");
   await click("Record blocker locally");
   await expect(frame.getByText(/Step 2 · Check the decision/)).toBeVisible();
   await click("Review linked Jira task");
@@ -169,7 +175,7 @@ test("production iframe guides an entirely clickable rehearsal, review, repair a
   expect((await calls()).some(([, a]) => a?.functionKey === "gap")).toBe(false);
   await click("Review linked Jira task");
   await click("Confirm write");
-  await click(/Send exceptions to the regional reviewer/);
+  await click(/Send exceptions to the regional review portal/);
   await click("Review comment on BIZ-13");
   expect(
     (await calls()).some(([, a]) => a?.functionKey === "instruction"),
@@ -267,6 +273,7 @@ test("gallery keeps both cases, expands to a non-billing case and cites its own 
   await click(/Match the purchase order with the renewal notice/);
   await click("Record my response");
   await click("I’m blocked here");
+  await click("Route missing");
   await click("Record blocker locally");
   await click("Review linked Jira task");
   await click("Confirm write");
@@ -275,4 +282,91 @@ test("gallery keeps both cases, expands to a non-billing case and cites its own 
     "BIZ-14 · Escalate renewals to the contract desk with the purchase order.",
   );
   await page.screenshot({ path: ".local/purchase.png" });
+});
+test("short iframe scrolls to the question and keeps the human's route observation editable", async ({
+  page,
+}) => {
+  const { frame, click, calls } = await setup(page, 880);
+  await page.locator("iframe").evaluate((el) => (el.height = "480"));
+  await page.setViewportSize({ width: 884, height: 484 });
+  await frame.getByLabel("Work item key").fill("BIZ-99");
+  await click("Read work item");
+  await click(/^Me$/);
+  await click("I’m blocked here");
+  await expect(
+    frame.getByRole("button", { name: "Verification criteria unclear" }),
+  ).toBeVisible();
+  await click("Back to response");
+  await frame.locator(".quotes button").first().click();
+  await click("Record my response");
+  const next = frame.getByRole("heading", {
+    name: "What decision or approval is needed?",
+  });
+  await expect(next).toBeFocused();
+  await expect
+    .poll(() => next.evaluate((n) => n.getBoundingClientRect().top))
+    .toBeLessThan(80);
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await click("I’m blocked here");
+  await expect(frame.getByLabel(/Observed blocker/)).toHaveValue("");
+  await expect(
+    frame.getByRole("button", { name: "Record blocker locally" }),
+  ).toBeDisabled();
+  await click("Approver unclear");
+  await expect(frame.getByLabel(/Observed blocker/)).toHaveValue(
+    /who can approve/,
+  );
+  await click("Required evidence unclear");
+  await expect(frame.getByLabel(/Observed blocker/)).toHaveValue(
+    /what evidence/,
+  );
+  await click("Other");
+  await expect(frame.getByLabel(/Observed blocker/)).toHaveValue("");
+  await click("Route missing");
+  const text = await frame.getByLabel(/Observed blocker/).inputValue();
+  expect(text).toContain("where to submit");
+  expect(text).toContain("Source: BIZ-99");
+  expect(text).toContain("Evidence: BIZ-13");
+  expect(text).not.toMatch(/who can approve|what decision|queue/i);
+  await expect(
+    frame.getByText(/Evidence · BIZ-13 · Get Channels sign-off/),
+  ).toBeVisible();
+  await page.screenshot({ path: ".local/compact-observation.png" });
+  await click("Record blocker locally");
+  await click("Review linked Jira task");
+  await click("Cancel");
+  await click("Edit observation");
+  await frame
+    .getByLabel(/Observed blocker/)
+    .fill(
+      "Channels sign-off is documented. Where do I submit it? BIZ-99 / BIZ-13",
+    );
+  await click("Save observation");
+  await click("Review linked Jira task");
+  await expect(frame.getByRole("dialog")).toContainText(
+    "Channels sign-off is documented.",
+  );
+  expect((await calls()).some(([, a]) => a?.functionKey === "gap")).toBe(false);
+  await click("Confirm write");
+  await expect(frame.getByText(/No matching instruction/)).toBeVisible();
+  await expect(
+    frame.getByRole("button", { name: "Review comment on BIZ-13" }),
+  ).toBeDisabled();
+  await click("Retry without another write");
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await frame
+    .getByLabel("Your response")
+    .fill("I would request Channels sign-off.");
+  await click("Record my response");
+  await expect(
+    frame.getByRole("heading", {
+      name: "What would you record when finished?",
+    }),
+  ).toBeInViewport({ ratio: 1 });
+  await click("I’m blocked here");
+  await click("Destination unclear");
+  await expect(frame.getByLabel(/Observed blocker/)).toHaveValue(
+    /where to record the outcome/,
+  );
 });

@@ -408,3 +408,75 @@
   gap: 12px;
   padding: 19px;
 }
+
+.live .decisionAnchor {
+  scroll-margin-top: 24px;
+  outline: none;
+}
+.live .observation .reference {
+  margin: 8px 0;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.live .reference button {
+  text-align: left;
+  justify-content: start;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 550;
+}
+.live .reference [aria-pressed="true"] {
+  background: #f1efff;
+}
+.live .observation textarea {
+  line-height: 1.45;
+  font-weight: 500;
+}
+.live .observation p {
+  font-size: 13px;
+  margin: 8px 0;
+}
+.live .exercise .notice {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 660px), (max-width: 800px) {
+  .live .exercise {
+    padding: 16px;
+  }
+  .live .exercise h2 {
+    font-size: 20px;
+    margin: 12px 0 6px;
+  }
+  .live .exercise p {
+    margin: 7px 0;
+  }
+  .live .observation .chips {
+    gap: 5px;
+    margin: 9px 0;
+  }
+  .live .observation label {
+    margin-top: 7px;
+  }
+  .live .observation textarea {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .live .observation .reference {
+    padding: 6px 0;
+  }
+  .live .exercise .primary {
+    padding: 11px 12px;
+  }
+}
+
+.live .chips button {
+  transition: none;
+}
+.live .observation .chips button:hover:not([aria-pressed="true"]) {
+  background: #e5e0ff;
+}
+.live .observation .chips button:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}

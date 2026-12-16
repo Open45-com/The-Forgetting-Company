@@ -14,6 +14,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { Observation } from "./Observation.jsx";
 import { Coach, Connected, Confirm } from "./Connected.jsx";
 import { start, decisions, transition, outcome } from "./rehearsal.js";
 import { citations, retryEvidence } from "./citations.js";
@@ -289,14 +290,44 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
   const reviewed = !!s.task || s.phase === "done";
   const refs = citations(work, s);
   const repairs = citations(work, s, true);
-  const observation = question
-    ? "I could not verify this from " +
-      (s.runbook || work.key) +
-      " for " +
-      work.key +
-      " — " +
-      question[1]
-    : "";
+  const [editing, edit] = useState(false);
+  const target = useRef(null);
+  const screen = [
+    s.phase,
+    s.index,
+    blocking,
+    editing,
+    s.task?.key,
+    s.comment?.id,
+  ].join("/");
+  const previous = useRef(screen);
+  useEffect(() => {
+    if (previous.current === screen) return;
+    previous.current = screen;
+    const frame = requestAnimationFrame(() => {
+      const heading = target.current;
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({
+        block: "start",
+        inline: "nearest",
+        behavior: "instant",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [screen]);
+  const anchor = { ref: target, tabIndex: -1, className: "decisionAnchor" };
+  function record(gap, gapKind, gapRef) {
+    patch(
+      transition(
+        { ...s, gap, gapKind, gapRef },
+        editing ? "revise" : "block",
+        work,
+      ),
+    );
+    show(false);
+    edit(false);
+  }
   async function readBook() {
     reading(true);
     try {
@@ -453,7 +484,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
                 </span>
               ))}
             </div>
-            {s.before && (
+            {s.before && !editing && s.phase !== "blocked" && (
               <div className="notice">
                 <Flag />
                 {s.before.step}
@@ -492,11 +523,15 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
             )}
             {attempt && (
               <>
-                <h2>{question[1]}</h2>
-                <p>
-                  {question[2]} Cite a record or describe your action. An
-                  excerpt alone does not establish a decision.
-                </p>
+                <h2 {...anchor}>
+                  {blocking ? "What blocked you?" : question[1]}
+                </h2>
+                {!blocking && (
+                  <p>
+                    {question[2]} Cite a record or describe your action. An
+                    excerpt alone does not establish a decision.
+                  </p>
+                )}
                 {!blocking ? (
                   <>
                     <label>
@@ -523,42 +558,17 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
                     {!s.backup.trim() && (
                       <p>Choose “Me” or another backup to continue.</p>
                     )}
-                    <button
-                      className="flag"
-                      onClick={() => {
-                        patch({ gap: observation });
-                        show(true);
-                      }}
-                    >
+                    <button className="flag" onClick={() => show(true)}>
                       <Flag />
                       I’m blocked here
                     </button>
                   </>
                 ) : (
-                  <>
-                    <label>
-                      Observed blocker · step {s.index + 1}
-                      <textarea
-                        rows="3"
-                        maxLength={1200}
-                        value={s.gap}
-                        onChange={(e) => patch({ gap: e.target.value })}
-                      />
-                    </label>
-                    <button
-                      className="primary"
-                      disabled={!s.gap.trim()}
-                      onClick={() => {
-                        send("block", work);
-                        show(false);
-                      }}
-                    >
-                      Record blocker locally
-                    </button>
-                    <button onClick={() => show(false)}>
-                      Back to response
-                    </button>
-                  </>
+                  <Observation
+                    {...{ work, s, refs }}
+                    save={record}
+                    cancel={() => show(false)}
+                  />
                 )}
                 <button className="help" onClick={() => send("help")}>
                   <LifeBuoy />
@@ -566,22 +576,39 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
                 </button>
               </>
             )}
-            {s.phase === "blocked" && (
+            {s.phase === "blocked" && editing && (
               <>
-                <h2>
+                <h2 {...anchor}>Edit your observation</h2>
+                <Observation
+                  {...{ work, s, refs }}
+                  editing
+                  save={record}
+                  cancel={() => edit(false)}
+                />
+              </>
+            )}
+            {s.phase === "blocked" && !editing && (
+              <>
+                <h2 {...anchor}>
                   {s.comment
                     ? "Test the instruction"
                     : s.task
                       ? "Review a proposed instruction"
                       : "Make the gap actionable"}
                 </h2>
-                {s.step !== s.before.step && <p>Still blocked · {s.step}</p>}
+                <div className="notice">
+                  <Flag />
+                  {s.step}
+                </div>
                 {!s.task && (
                   <>
                     <p>
                       Only your observation is recorded here. Review a
                       documentation task before sharing it in Jira.
                     </p>
+                    <button className="help" onClick={() => edit(true)}>
+                      Edit observation
+                    </button>
                     {!s.runbook && (
                       <p>Choose a linked Jira runbook to enable write-back.</p>
                     )}
@@ -668,7 +695,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
             )}
             {s.phase === "attest" && (
               <>
-                <p>
+                <p {...anchor}>
                   Confirm only if you could complete the simulated work using
                   this evidence. No operational decision has been executed.
                 </p>
@@ -691,7 +718,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
             )}
             {s.phase === "done" && (
               <>
-                <h2>Completion self-reported</h2>
+                <h2 {...anchor}>Completion self-reported</h2>
                 <p>
                   Recorded by the backup. Jira evidence and Rovo responses do
                   not independently verify completion.

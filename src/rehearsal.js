@@ -62,7 +62,8 @@ export function transition(s, event, value) {
   }
   if (event === "attest" && s.phase === "attest" && s.answers.length === 3)
     return { ...s, phase: "done" };
-  if (event === "block" && playing && s.gap.trim()) {
+  const revising = event === "revise" && s.phase === "blocked" && !s.task;
+  if (((event === "block" && playing) || revising) && s.gap.trim()) {
     const step =
       "Step " +
       (s.index + 1) +
@@ -107,7 +108,10 @@ export function transition(s, event, value) {
       unresolved: 1,
       step,
       answer: "",
-      before: s.before || { ...outcome(s), unresolved: 1, step },
+      before:
+        revising && !s.retried
+          ? { ...s.before, step }
+          : s.before || { ...outcome(s), unresolved: 1, step },
     };
   }
   if (

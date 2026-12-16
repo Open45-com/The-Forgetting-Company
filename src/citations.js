@@ -57,6 +57,16 @@ export function citations(work, s, repair = false) {
         )
       )
         continue;
+      // An approver alone cannot resolve an observation about where to submit.
+      if (
+        repair &&
+        index === 1 &&
+        s.gapKind === "Route missing" &&
+        !/\b(?:portal|form|queue|inbox|channel|workspace|ticket|board|project|system|page|folder|workflow|desk|address|mailbox|link)\b|https?:\/\/|[\w.+-]+@[\w.-]+|#[\w-]+/i.test(
+          line,
+        )
+      )
+        continue;
       refs.push({ source, text: line });
     }
   }
