@@ -74,6 +74,10 @@ app:
       required: true
     confluence:
       required: false
+  rovo:
+    tag: handover
+    description: Inspect Jira and Confluence evidence for missing handover instructions.
+    keywords: [handover, approval, coverage]
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/c6c8ef82-9b85-48c0-bd62-75eecec3df13

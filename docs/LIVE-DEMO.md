@@ -82,12 +82,6 @@ Check the sequence **remote-links-response → api-host-self → server-info-res
 
 The production iframe test simulates bridge traffic. SDK tests replace the network transport. Neither proves an installation or AI response. See [the live proof record](../SUBMISSION.md) for the lead's verified Jira writes and retry. Retest the new route output in the development UI, agent and MCP, then verify restricted access and a clean judge installation. No claims of measured time savings or bonus acceptance.
 
-CLI 16.2.0 with manifest package 13.11.0 rejects app.rovo. [Atlassian documents enforcement from January 5, 2027](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/). Recheck with an updated CLI before deployment and merge this block under the existing app key once supported. Preserve the ID, runtime and compatibility.
+## Rovo discovery metadata
 
-```yaml
-app:
-  rovo:
-    tag: tfc
-    description: Rehearse Jira handovers and surface open questions about approvals and runbooks.
-    keywords: [handover, runbook, approval, backup]
-```
+The [manifest](../manifest.yml) includes `app.rovo` with the tag `handover` and keywords `handover`, `approval` and `coverage`. The central team verified that Forge CLI 16.2.0 passed remote-backed lint and deployment with this metadata in a scratch copy. Central setup still needs to lint and deploy this revision and verify that **Handover evidence** and **Inspect handover evidence** are discoverable in Studio. See the [Rovo MCP module reference](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).
