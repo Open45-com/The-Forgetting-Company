@@ -621,3 +621,36 @@ select {
     padding-bottom: 94px;
   }
 }
+.jira .coach,
+.jira aside {
+  background: #f2f0ff;
+  padding: 20px;
+  border-radius: 14px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.jira .coach h3,
+.jira .coach button {
+  margin: 4px 0;
+}
+.jira details {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.jira summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.jira details small {
+  margin-top: 12px;
+}
+.jira aside p {
+  margin: 6px 0;
+}
+.jira dialog {
+  max-height: 85vh;
+  overflow: auto;
+}
+.jira > small {
+  margin-bottom: 8px;
+}

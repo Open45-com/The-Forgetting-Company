@@ -8,7 +8,7 @@ function required(value) {
     throw Error("Supply a short step or instruction.");
   return value.trim();
 }
-function plain(node) {
+export function plain(node) {
   if (!node) return "";
   return (
     node.text ??
@@ -27,6 +27,8 @@ const doc = (text) => ({
 export function snapshot(raw) {
   const fields = raw.fields;
   return {
+    id: raw.id,
+    self: raw.self,
     key: raw.key,
     title: fields.summary,
     owner: fields.assignee?.displayName,

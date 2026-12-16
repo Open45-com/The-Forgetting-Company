@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import { Connected, Confirm } from "./Connected.jsx";
+import React, { useState, useEffect } from "react";
 import { Link2 } from "lucide-react";
 export default function Jira() {
-  const [backup, assign] = useState(""),
+  const [pending, review] = useState(),
+    [site, identify] = useState(""),
+    [backup, assign] = useState(""),
     [approval, selectApproval] = useState(""),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
@@ -13,21 +16,45 @@ export default function Jira() {
     [posted, saved] = useState(),
     [done, finish] = useState(false),
     [help, ask] = useState(0);
-  async function call(name, payload, then) {
+  useEffect(() => {
+    if (window.parent !== window)
+      import("@forge/bridge")
+        .then(({ view }) => view.getContext())
+        .then((ctx) => identify(ctx.siteUrl || "Jira Cloud"))
+        .catch(() => identify("Site context unavailable"));
+  }, []);
+  async function call(name, payload, then, confirmed = false) {
+    if (["gap", "instruction"].includes(name) && !confirmed) {
+      review({ name, payload, then });
+      return;
+    }
     lock(true);
     fail("");
     try {
       const { invoke } = await import("@forge/bridge");
       then(await invoke(name, payload));
     } catch (e) {
-      fail(e.message + " Check Jira before retrying a write.");
+      fail(
+        e.message + (confirmed ? " Check Jira before retrying a write." : ""),
+      );
     } finally {
       lock(false);
     }
   }
   return (
     <main className="jira">
-      <h1>Jira rehearsal</h1>
+      {site && <small>Jira workspace · {site}</small>}
+      <h1>Handover rehearsal</h1>
+      {pending && (
+        <Confirm
+          action={pending}
+          close={() => review(null)}
+          submit={() => {
+            review(null);
+            call(pending.name, pending.payload, pending.then, true);
+          }}
+        />
+      )}
       {window.parent === window ? (
         <section className="card">
           <h2>
@@ -51,8 +78,10 @@ export default function Jira() {
               className="row"
               onSubmit={(e) => {
                 e.preventDefault();
+                set(null);
+                choose(null);
                 call(
-                  "read",
+                  "workspace",
                   { key: e.target.issue.value.trim().toUpperCase() },
                   (w) => {
                     set(w);
@@ -75,7 +104,9 @@ export default function Jira() {
                 aria-label="Work item key"
                 placeholder="OPS-248"
               />
-              <button className="primary">Read work item</button>
+              <button className="primary">
+                {busy ? "Working…" : "Read work item"}
+              </button>
             </form>
             {work && (
               <section className="card">
@@ -83,7 +114,8 @@ export default function Jira() {
                 <h2>{work.title}</h2>
                 <p>Assignee · {work.owner || "Unknown"}</p>
                 <p>{work.description}</p>
-                <h3>Linked evidence</h3>
+                <Connected key={work.key} work={work} report={work.report} />
+                <h3>Jira links</h3>
                 <p>
                   Inspect linked approvals and procedures. Select the runbook to
                   rehearse. Unrecorded relationships are unknown.
@@ -202,7 +234,7 @@ export default function Jira() {
                       onClick={() =>
                         call(
                           "instruction",
-                          { runbook: book.key, step, note },
+                          { source: work.key, runbook: book.key, step, note },
                           saved,
                         )
                       }

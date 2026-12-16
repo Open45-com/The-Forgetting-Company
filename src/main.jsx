@@ -338,7 +338,7 @@ function Play({ s, send, restart }) {
 function App() {
   const [data, update] = useState(load),
     [edit, editing] = useState(false),
-    [jira, connect] = useState(false),
+    [jira, connect] = useState(window.parent !== window),
     [saved, persist] = useState(true);
   useEffect(() => {
     try {
