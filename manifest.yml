@@ -1,0 +1,21 @@
+modules:
+  jira:globalPage:
+    - key: forgetting-company
+      title: The Forgetting Company
+      resource: handover
+      resolver:
+        function: resolver
+      layout: blank
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: handover
+    path: dist
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs22.x

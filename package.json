@@ -1,0 +1,33 @@
+{
+  "name": "the-forgetting-company",
+  "version": "1.0.0",
+  "description": "Codegeist 2026 · Business Teams · Atlassian Forge",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "vite --port 5174 --strictPort",
+    "build": "vite build --base=./",
+    "e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@forge/api": "^8.6.1",
+    "@forge/bridge": "^7.5.1",
+    "@forge/resolver": "^2.0.2",
+    "lucide-react": "^1.92.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "prosemirror-view": "1.42.3"
+  }
+}
