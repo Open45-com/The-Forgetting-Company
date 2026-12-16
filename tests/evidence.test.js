@@ -190,3 +190,52 @@ test("sanitized Graph diagnostics separate transport, access, GraphQL, empty and
     /personal secret|SECRET_CODE|OPS-|Sam|ari:cloud/,
   );
 });
+test("API-host Jira self requires server-confirmed tenant origin and ignores foreign pages", async () => {
+  const logs = [],
+    ids = [];
+  const service = {
+    ...io,
+    read: async () => ({
+      ...source,
+      self: "https://api.atlassian.com/ex/jira/context/rest/api/3/issue/102",
+    }),
+    site: async () => "https://demo.atlassian.net",
+    pageLog: (entry) => logs.push(entry),
+    remote: async () =>
+      [
+        "https://demo.atlassian.net/wiki/pages/viewpage.action?pageId=12345",
+        "https://other.atlassian.net/wiki/pages/viewpage.action?pageId=91234",
+        "https://demo.atlassian.net.evil.invalid/wiki/pages/viewpage.action?pageId=89812",
+        "https://api.atlassian.com/wiki/pages/viewpage.action?pageId=43666",
+        "https://fake@demo.atlassian.net/wiki/pages/viewpage.action?pageId=28927",
+      ].map((url) => ({ object: { url } })),
+    page: async (id) => {
+      ids.push(id);
+      return io.page(id);
+    },
+  };
+  const result = await inspect(source.key, service);
+  assert.equal(result.confluence, "visible");
+  assert.deepEqual(ids, ["12345"]);
+  assert.ok(logs.some((l) => l.reason === "api-host-self"));
+  assert.ok(logs.some((l) => l.filtered === 4));
+  assert.doesNotMatch(
+    JSON.stringify(logs),
+    /12345|demo|atlassian|OPS-|https|secret/,
+  );
+  const denied = JSON.parse(
+    await tool(
+      { issueKey: source.key },
+      {
+        ...service,
+        site: async () => {
+          throw Error("secret");
+        },
+      },
+    ),
+  );
+  assert.equal(denied.confluence, "unavailable");
+  assert.match(denied.confluenceEvidence, /Cannot verify/);
+  assert.deepEqual(ids, ["12345"]);
+  assert.doesNotMatch(JSON.stringify(logs), /secret/);
+});

@@ -68,6 +68,12 @@ export function Connected({ work, report }) {
           unknown.
         </p>
       )}
+      {report?.confluence !== "visible" && (
+        <p>
+          {report?.confluenceEvidence ||
+            "Confluence evidence could not be verified."}
+        </p>
+      )}
       {report?.pages.map((p) => (
         <details key={p.id} open>
           <summary>Confluence · {p.title}</summary>

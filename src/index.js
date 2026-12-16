@@ -18,7 +18,36 @@ async function request(path, body) {
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
+function pageLog(entry) {
+  console.info("handover.confluence", JSON.stringify(entry));
+}
+async function readEvidence(kind, fetch) {
+  let response;
+  try {
+    response = await fetch();
+  } catch {
+    pageLog({ reason: kind + "-transport" });
+    throw Error("Evidence unavailable");
+  }
+  const status = response.status;
+  pageLog({
+    reason: kind + (response.ok ? "-response" : "-denied-or-failed"),
+    status:
+      Number.isInteger(status) && status >= 100 && status <= 599
+        ? status
+        : null,
+  });
+  if (!response.ok) throw Error("Evidence unavailable");
+  return response.json();
+}
 const io = {
+  pageLog,
+  site: async () =>
+    (
+      await readEvidence("server-info", () =>
+        asUser().requestJira(route`/rest/api/3/serverInfo`),
+      )
+    ).baseUrl,
   diagnose: (entry) => console.info("handover.graph", JSON.stringify(entry)),
   read: async (key) =>
     snapshot(
@@ -52,14 +81,16 @@ const io = {
   },
   graph: (query, variables) =>
     asUser().requestTeamworkGraph(query, variables, "tfc_handover"),
-  remote: (key) => request(route`/rest/api/3/issue/${key}/remotelink`),
-  page: async (id) => {
-    const response = await asUser().requestConfluence(
-      route`/wiki/api/v2/pages/${id}?body-format=atlas_doc_format`,
-    );
-    if (!response.ok) throw Error("Page unavailable");
-    return response.json();
-  },
+  remote: (key) =>
+    readEvidence("remote-links", () =>
+      asUser().requestJira(route`/rest/api/3/issue/${key}/remotelink`),
+    ),
+  page: (id) =>
+    readEvidence("page", () =>
+      asUser().requestConfluence(
+        route`/wiki/api/v2/pages/${id}?body-format=atlas_doc_format`,
+      ),
+    ),
   create: (body) => request(route`/rest/api/3/issue`, body),
   link: (body) => request(route`/rest/api/3/issueLink`, body),
   comment: (key, body) =>

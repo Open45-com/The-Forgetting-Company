@@ -20,6 +20,8 @@ test("the shared agent/MCP handler uses only user-scoped Jira, Graph and Conflue
           },
         },
       });
+    if (path === "/rest/api/3/serverInfo")
+      return Response.json({ baseUrl: "https://demo.atlassian.net" });
     if (path.includes("/remotelink"))
       return Response.json([
         {
@@ -47,7 +49,7 @@ test("the shared agent/MCP handler uses only user-scoped Jira, Graph and Conflue
     if (path.includes("/issue/OPS-8?"))
       return Response.json({
         id: "18",
-        self: "https://demo.atlassian.net/rest/api/3/issue/18",
+        self: "https://api.atlassian.com/ex/jira/site/rest/api/3/issue/18",
         key: "OPS-8",
         fields: { summary: "Credit" },
       });

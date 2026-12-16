@@ -66,6 +66,12 @@ Filter the authorized development logs for `handover.graph`. Each entry contains
 - `graphql-error`, `graphql-partial` or `invalid-connection` indicate an unusable or incomplete connection. Compare the field path and code with the tenant schema.
 - `empty` is inconclusive. `partial` includes pagination or unusable nodes. The UI explicitly identifies Jira REST links even if Graph returns nothing.
 
+## Confluence diagnostics for the lead
+
+Filter for `handover.confluence` when calling **Inspect handover evidence** on the same source from Studio and Jira. The reader accepts numeric page IDs on exact HTTPS tenant origins. When Jira's self URL uses the central API host, it obtains the tenant origin from the user-scoped [Jira server info endpoint](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-server-info/) before filtering links. Failure to establish the site stops page reads. Remote URLs are never fetched.
+
+Check the sequence **remote-links-response → api-host-self → server-info-response → verified-page-links → page-response → pages-read**. The two middle checks are unnecessary for a direct tenant self URL. Status codes and counts do not contain URLs, page IDs or content. A page transport failure or 401/403 warrants checking the optional Confluence connection, consent and page permissions. If the request succeeds but there is no readable page, check page status and representation. The MCP result explicitly says when it cannot verify Confluence. An empty list does not establish absence.
+
 ## Remaining release checks
 
 The production iframe test simulates bridge traffic. SDK tests replace the network transport. Neither proves an installation or AI response. The lead should verify the latest development build, cross-user tests, real Graph results, actual agent and MCP discovery, both Jira writes and a clean judge installation. No claims of measured time savings or bonus acceptance.

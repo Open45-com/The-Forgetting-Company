@@ -134,10 +134,28 @@ async function hierarchy(work, io) {
   }
 }
 // Remote URLs are evidence only. Never fetch them or accept another site's page ID.
+function tenantOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      /^[a-z0-9-]+\.atlassian\.net$/.test(url.hostname)
+    )
+      return url.origin;
+  } catch {}
+}
 function pageId(link, source) {
   try {
     const url = new URL(link.object.url);
-    if (url.protocol !== "https:" || url.origin !== new URL(source).origin)
+    if (
+      url.username ||
+      url.password ||
+      url.protocol !== "https:" ||
+      url.origin !== source
+    )
       return;
     const id =
       url.pathname.match(/^\/wiki\/spaces\/[^/]+\/pages\/(\d+)(?:\/|$)/)?.[1] ||
@@ -151,9 +169,34 @@ function pageId(link, source) {
 async function pages(work, io) {
   try {
     const links = await io.remote(work.key);
+    if (!Array.isArray(links)) throw Error("Invalid remote links");
+    if (!links.length) {
+      io.pageLog?.({ reason: "no-visible-remote-links", count: 0 });
+      return { state: "unknown", pages: [] };
+    }
+    let origin = tenantOrigin(work.self);
+    if (!origin) {
+      io.pageLog?.({
+        reason:
+          typeof work.self === "string" &&
+          work.self.startsWith("https://api.atlassian.com/")
+            ? "api-host-self"
+            : "tenant-origin-required",
+      });
+      origin = tenantOrigin(await io.site());
+    }
+    if (!origin) {
+      io.pageLog?.({ reason: "unverified-tenant" });
+      return { state: "unavailable", pages: [] };
+    }
     const ids = [
-      ...new Set(links.map((l) => pageId(l, work.self)).filter(Boolean)),
+      ...new Set(links.map((l) => pageId(l, origin)).filter(Boolean)),
     ];
+    io.pageLog?.({
+      reason: ids.length ? "verified-page-links" : "no-verified-page-links",
+      count: ids.length,
+      filtered: links.filter((l) => !pageId(l, origin)).length,
+    });
     const results = await Promise.allSettled(
       ids.slice(0, 2).map(async (id) => {
         const page = await io.page(id);
@@ -171,6 +214,10 @@ async function pages(work, io) {
     const visible = results
       .filter((r) => r.status === "fulfilled")
       .map((r) => r.value);
+    io.pageLog?.({
+      reason: visible.length ? "pages-read" : "no-readable-pages",
+      count: visible.length,
+    });
     return {
       state: !ids.length
         ? "unknown"
@@ -182,6 +229,7 @@ async function pages(work, io) {
       pages: visible,
     };
   } catch {
+    io.pageLog?.({ reason: "page-evidence-unavailable" });
     return { state: "unavailable", pages: [] };
   }
 }
@@ -257,6 +305,12 @@ export async function inspect(key, io) {
     },
     graph: graph.state,
     confluence: wiki.state,
+    confluenceEvidence:
+      wiki.state === "visible"
+        ? "Only the returned Confluence excerpts are verified."
+        : wiki.state === "partial"
+          ? "Some linked pages could not be verified. Only cite returned excerpts."
+          : "Cannot verify Confluence pages with current access and links. Do not say that no pages exist.",
     pages: wiki.pages,
     items,
     incomplete,
