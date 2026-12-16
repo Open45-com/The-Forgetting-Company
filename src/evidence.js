@@ -1,7 +1,7 @@
 import { issueKey, plain } from "./jira.js";
 
 export const hierarchyQuery = `query tfc_handover($workItemAri: ID!) {
-  jiraWorkItemHierarchy(id: $workItemAri, first: 6) {
+  jiraWorkItemHierarchy(id: $workItemAri, kinds: [LINKED, BLOCKS, BLOCKED_BY], first: 6) {
     edges { node { ... on JiraWorkItem { id } } }
     pageInfo { hasNextPage }
   }
@@ -11,19 +11,92 @@ const excerpt = (value) =>
     .trim()
     .slice(0, 600);
 const digits = (value) => /^[1-9]\d{0,19}$/.test(value);
+const codes = new Set([
+  "UNAUTHENTICATED",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "PERMISSION_DENIED",
+  "ACCESS_DENIED",
+  "BAD_USER_INPUT",
+  "GRAPHQL_VALIDATION_FAILED",
+  "GRAPHQL_PARSE_FAILED",
+  "INTERNAL_SERVER_ERROR",
+  "NOT_FOUND",
+  "RATE_LIMITED",
+  "THROTTLED",
+  "FieldUndefined",
+  "ValidationError",
+  "DataFetchingException",
+  "InvalidSyntax",
+  "ExecutionAborted",
+  "BAD_REQUEST",
+  "SERVICE_UNAVAILABLE",
+  "AuthenticationError",
+  "AuthorizationError",
+  "INTERNAL_ERROR",
+  "INVALID_ARGUMENT",
+]);
+const fields = new Set([
+  "jiraWorkItemHierarchy",
+  "edges",
+  "node",
+  "id",
+  "pageInfo",
+  "hasNextPage",
+]);
+function diagnostics(io, reason, status, errors, count = 0) {
+  const error = Array.isArray(errors) ? errors[0] : null;
+  const code = error?.extensions?.code ?? error?.extensions?.classification;
+  const path = Array.isArray(error?.path)
+    ? error.path
+        .slice(0, 6)
+        .map((p) => (fields.has(p) ? p : Number.isInteger(p) ? "#" : "?"))
+        .join(".")
+    : undefined;
+  io.diagnose?.({
+    reason,
+    status:
+      Number.isInteger(status) && status >= 100 && status <= 599
+        ? status
+        : null,
+    code: error ? (codes.has(code) ? code : "OTHER") : undefined,
+    path,
+    count,
+  });
+}
 async function hierarchy(work, io) {
   const unknown = { state: "unavailable", ids: [] };
+  let status;
+  let reason = "context-error";
   try {
     const cloud = io.cloud();
-    if (!cloud || !digits(work.id)) return unknown;
+    if (!cloud || !digits(work.id)) {
+      diagnostics(io, cloud ? "missing-issue-id" : "missing-cloud-id");
+      return unknown;
+    }
+    reason = "transport-error";
     const prefix = "ari:cloud:jira:" + cloud + ":issue/";
     const response = await io.graph(hierarchyQuery, {
       workItemAri: prefix + work.id,
     });
-    if (!response.ok) return unknown;
+    status = response.status;
+    reason = response.ok ? "invalid-json" : "http-error";
     const { data, errors } = await response.json();
+    if (!response.ok) {
+      diagnostics(io, reason, status, errors);
+      return unknown;
+    }
+    reason = "invalid-connection";
     const result = data?.jiraWorkItemHierarchy;
-    if (!Array.isArray(result?.edges)) return unknown;
+    if (!Array.isArray(result?.edges)) {
+      diagnostics(
+        io,
+        errors?.length ? "graphql-error" : reason,
+        status,
+        errors,
+      );
+      return unknown;
+    }
     const ids = new Set();
     let partial = !!errors?.length || !!result.pageInfo?.hasNextPage;
     for (const edge of result.edges.slice(0, 6)) {
@@ -38,11 +111,25 @@ async function hierarchy(work, io) {
       }
       if (ari !== prefix + work.id) ids.add(ari.slice(prefix.length));
     }
+    diagnostics(
+      io,
+      errors?.length
+        ? "graphql-partial"
+        : partial
+          ? "partial"
+          : ids.size
+            ? "success"
+            : "empty",
+      status,
+      errors,
+      ids.size,
+    );
     return {
       state: partial ? "partial" : ids.size ? "visible" : "unknown",
       ids: [...ids],
     };
   } catch {
+    diagnostics(io, reason, status);
     return unknown;
   }
 }

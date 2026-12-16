@@ -1,267 +1,791 @@
-import { Connected, Confirm } from "./Connected.jsx";
-import React, { useState, useEffect } from "react";
-import { Link2 } from "lucide-react";
-export default function Jira() {
-  const [pending, review] = useState(),
+import React, { useState, useEffect, useRef } from "react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  BookOpen,
+  ShieldCheck,
+  Flag,
+  LifeBuoy,
+  Link2,
+  Check,
+  Plane,
+  FlaskConical,
+  RefreshCw,
+  Search,
+  Users,
+} from "lucide-react";
+import { Coach, Connected, Confirm } from "./Connected.jsx";
+import { start, decisions, transition, outcome } from "./rehearsal.js";
+import "./live.css";
+
+const hosted = window.parent !== window;
+const invoke = async (name, payload) =>
+  (await import("@forge/bridge")).invoke(name, payload);
+const choices = [
+  [
+    "I matched the invoice to the account.",
+    "The request has no matching invoice or account reference.",
+  ],
+  [
+    "I found the destination and required evidence in the procedure.",
+    "I could not find the approval queue or request type.",
+  ],
+  [
+    "I identified where to log the approval and adjustment.",
+    "I could not find where to record the decision.",
+  ],
+];
+function Metrics({ s }) {
+  const current = outcome(s);
+  return (
+    <div className="outcomes">
+      <small>
+        Human report · {s.retried ? "Before → Retry" : "Current attempt"}
+      </small>
+      <div>
+        {["completed", "help", "unresolved"].map((k, i) => (
+          <div key={k}>
+            <b>
+              {s.retried && <>{s.before[k]} → </>}
+              {current[k]}
+            </b>
+            <span>{["Completed", "Help requests", "Unresolved steps"][i]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Discovery({ art, site, rows, load, scan, sample, error, history }) {
+  return (
+    <>
+      <section className="hero">
+        <div>
+          <small>
+            <Plane /> Leave simulation · Jira
+          </small>
+          <h1>Can the handover hold up?</h1>
+          <p>
+            Cover a colleague’s work. Find the first step you can’t finish,
+            repair the instructions and try again.
+          </p>
+        </div>
+        {art}
+      </section>
+      <div className="row listTitle">
+        <div>
+          <small>{site || "Jira workspace"}</small>
+          <h2>Choose a handover</h2>
+        </div>
+        <button onClick={scan}>
+          <RefreshCw />
+          Refresh
+        </button>
+      </div>
+      {rows?.length > 0 ? (
+        <div className="cases">
+          {rows.map((w) => (
+            <button
+              key={w.key}
+              className={
+                "case card " +
+                (w.scenario === "Documented control" ? "control" : "")
+              }
+              onClick={() => load(w.key)}
+            >
+              <small>
+                {w.scenario === "Documented control" ? (
+                  <ShieldCheck />
+                ) : (
+                  <BookOpen />
+                )}
+                {w.scenario || "Recent work"} · {w.key}
+              </small>
+              <b>{w.title}</b>
+              <div className="row">
+                <span>
+                  {w.count} Jira {w.count === 1 ? "link" : "links"}
+                </span>
+                <strong>
+                  {history[w.key] ? "Resume" : "Start rehearsal"} <ArrowRight />
+                </strong>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <section className="card welcome">
+          <h2>
+            {rows === null
+              ? "Looking for visible Jira work…"
+              : error
+                ? "Recent work unavailable"
+                : "Start with a practice handover"}
+          </h2>
+          <p>
+            Use a Jira key below or play a three-step subscription adjustment
+            using fictional records. Sample mode never writes to Jira.
+          </p>
+          <button className="primary" onClick={sample}>
+            <FlaskConical />
+            Try sample handover
+          </button>
+        </section>
+      )}
+      <section className="card lookup">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            load(e.target.issue.value.trim().toUpperCase());
+          }}
+        >
+          <label htmlFor="issue">Open another Jira work item</label>
+          <div className="row">
+            <input
+              id="issue"
+              name="issue"
+              required
+              placeholder="Enter work item key"
+              aria-label="Work item key"
+            />
+            <button className="primary">
+              <Search />
+              Read work item
+            </button>
+          </div>
+        </form>
+        <p>
+          Reads use your access. Creating a task or posting a comment requires
+          your confirmation.
+        </p>
+      </section>
+      {rows?.length > 0 && (
+        <button className="help" onClick={sample}>
+          <FlaskConical />
+          Practice with sample data
+        </button>
+      )}
+    </>
+  );
+}
+
+function LinkChoice({ title, work, value, exclude, change, locked }) {
+  return (
+    <>
+      <label>
+        {title}
+        <select
+          disabled={locked}
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        >
+          <option value="">Unknown</option>
+          {work.links.map((l) => (
+            <option
+              key={l.key + l.relation}
+              value={l.key}
+              disabled={l.key === exclude}
+            >
+              {l.key} · {l.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!value && (
+        <div className="chips">
+          {work.links
+            .filter((l) => l.key !== exclude)
+            .map((l) => (
+              <button
+                key={l.key + l.relation}
+                disabled={locked}
+                onClick={() => change(l.key)}
+              >
+                {l.key} · {l.title}
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Run({ work, s, patch, send, review, back, sample }) {
+  const [blocking, show] = useState(false);
+  const [full, showFull] = useState(null);
+  const [loading, reading] = useState(false);
+  const book = work.report?.items.find((i) => i.key === s.runbook);
+  const backups = [
+    ...new Set(
+      (work.report?.items || [])
+        .map((i) => i.owner)
+        .filter((n) => n && n !== work.owner),
+    ),
+  ];
+  const question = decisions[s.index];
+  const attempt = s.phase === "attempt" || s.phase === "retry";
+  const reviewed = !!s.task || s.phase === "done";
+  const evidence =
+    book?.excerpt ||
+    book?.instruction ||
+    s.comment ||
+    work.report?.pages.some((p) => p.excerpt) ||
+    (full?.available && full.key === s.runbook);
+  const suggested =
+    s.comment && s.index === s.blockIndex
+      ? "I would follow the reviewed instruction: " + s.note
+      : choices[s.index]?.[0];
+  async function readBook() {
+    reading(true);
+    try {
+      const b = await invoke("read", { key: s.runbook });
+      showFull({
+        key: s.runbook,
+        available: !!b.description,
+        text: b.description || "No visible description.",
+      });
+    } catch {
+      showFull({
+        key: s.runbook,
+        text: "The full text could not be read. Check access in Jira.",
+      });
+    } finally {
+      reading(false);
+    }
+  }
+  return (
+    <>
+      <div className="row liveBack">
+        <button onClick={back}>
+          <ArrowLeft />
+          All handovers
+        </button>
+        <small>Jira · {work.key} · Simulated leave</small>
+      </div>
+      <div className="caseTitle">
+        <h1>{work.title}</h1>
+        <p>
+          Covering for {work.owner || "an unknown assignee"} · Existing
+          assignments stay unchanged
+        </p>
+      </div>
+      <Coach work={work} retry={!!s.comment} />
+      <div className="evidenceBar">
+        <span>Jira REST · {work.links.length} links</span>
+        <span>Teamwork Graph · {work.report?.graph || "unavailable"}</span>
+        <span>Confluence · {work.report?.confluence || "unavailable"}</span>
+        <button
+          onClick={() =>
+            document
+              .querySelector(".live .evidence")
+              ?.scrollIntoView({ block: "start" })
+          }
+        >
+          View evidence ↓
+        </button>
+      </div>
+      <div className="livegrid">
+        <div>
+          <section className="card dossier">
+            <small>
+              <Users />
+              Coverage · simulation only
+            </small>
+            <div className="chips">
+              {["Me", ...backups].map((n) => (
+                <button
+                  key={n}
+                  disabled={reviewed}
+                  aria-pressed={s.backup === n}
+                  onClick={() => patch({ backup: n })}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <input
+              aria-label="Backup owner"
+              placeholder="Or enter the acting backup"
+              disabled={reviewed}
+              value={s.backup}
+              onChange={(e) => patch({ backup: e.target.value })}
+            />
+            <details>
+              <summary>Request · {work.key}</summary>
+              <p>{work.description || "No recorded description"}</p>
+            </details>
+            <LinkChoice
+              title="Runbook · check the suggested link"
+              work={work}
+              value={s.runbook}
+              exclude={s.approval}
+              locked={reviewed}
+              change={(runbook) => patch({ runbook })}
+            />
+            {s.runbook && (
+              <div className="procedure">
+                <small>
+                  <BookOpen />
+                  {s.runbook} · Jira{" "}
+                  {full?.key === s.runbook ? "description" : "excerpt"}
+                </small>
+                <p>
+                  {full?.key === s.runbook
+                    ? full.text
+                    : book?.excerpt ||
+                      "Open the full description to inspect this record."}
+                </p>
+                {book?.instruction && (
+                  <p>
+                    Comment {book.instruction.id} · {book.instruction.text}
+                  </p>
+                )}
+                {full?.key !== s.runbook && (
+                  <button
+                    className="help"
+                    disabled={loading}
+                    onClick={readBook}
+                  >
+                    Read full runbook
+                  </button>
+                )}
+              </div>
+            )}
+            <LinkChoice
+              title="Approval reference · verify before use"
+              work={work}
+              value={s.approval}
+              exclude={s.runbook}
+              locked={reviewed}
+              change={(approval) => patch({ approval })}
+            />
+            {!work.links.length && (
+              <button className="help" onClick={sample}>
+                Try sample handover
+              </button>
+            )}
+          </section>
+          <Connected work={work} report={work.report} />
+        </div>
+        <div className="rightlane">
+          <section className="card exercise" aria-live="polite">
+            <small>
+              {s.phase === "done"
+                ? "Outcome"
+                : s.phase === "blocked"
+                  ? "Blocked step"
+                  : s.before
+                    ? "Retry"
+                    : "First attempt"}{" "}
+              · {s.backup || "Choose a backup"}
+            </small>
+            <div className="steps">
+              {["Verify", "Approve", "Record"].map((v, i) => (
+                <span
+                  key={v}
+                  className={
+                    s.index > i ? "passed" : s.index === i ? "currentStep" : ""
+                  }
+                >
+                  {s.index > i ? <Check /> : i + 1} {v}
+                </span>
+              ))}
+            </div>
+            {s.before && (
+              <div className="notice">
+                <Flag />
+                {s.before.step}
+              </div>
+            )}
+            {s.previous?.map((r, i) => (
+              <p key={i} className="receipt">
+                Earlier step · {r.step} · Task {r.key}
+                {r.id ? " · Comment " + r.id : ""}
+              </p>
+            ))}
+            {s.task && (
+              <p className="receipt">
+                <Link2 />
+                {s.task.key} ·{" "}
+                {s.task.linked
+                  ? "Linked to " + work.key
+                  : "Created, link failed. Link manually in Jira."}
+              </p>
+            )}
+            {s.comment && (
+              <p className="receipt">
+                Comment {s.comment.id} on {s.runbook} · {s.note}
+              </p>
+            )}
+            {attempt && (
+              <>
+                <h2>{question[1]}</h2>
+                <p>
+                  {question[2]} Use the visible records. Choose a suggested
+                  statement only if it’s true.
+                </p>
+                {!blocking ? (
+                  <>
+                    <label>
+                      Your response
+                      <textarea
+                        rows="2"
+                        maxLength={1700}
+                        value={s.answer}
+                        onChange={(e) => patch({ answer: e.target.value })}
+                        placeholder="Describe what you would do…"
+                      />
+                    </label>
+                    {evidence && (
+                      <button
+                        className="preset"
+                        onClick={() => patch({ answer: suggested })}
+                      >
+                        Use “{suggested}”
+                      </button>
+                    )}
+                    <button
+                      className="primary"
+                      disabled={!s.answer.trim() || !s.backup.trim()}
+                      onClick={() => send("answer")}
+                    >
+                      Record my response <ArrowRight />
+                    </button>
+                    {!s.backup.trim() && (
+                      <p>Choose “Me” or another backup to continue.</p>
+                    )}
+                    <button
+                      className="flag"
+                      onClick={() => {
+                        patch({ gap: choices[s.index][1] });
+                        show(true);
+                      }}
+                    >
+                      <Flag />
+                      I’m blocked here
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      Observed blocker · step {s.index + 1}
+                      <textarea
+                        rows="3"
+                        maxLength={1200}
+                        value={s.gap}
+                        onChange={(e) => patch({ gap: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="primary"
+                      disabled={!s.gap.trim()}
+                      onClick={() => {
+                        send("block");
+                        show(false);
+                      }}
+                    >
+                      Record blocker locally
+                    </button>
+                    <button onClick={() => show(false)}>
+                      Back to response
+                    </button>
+                  </>
+                )}
+                <button className="help" onClick={() => send("help")}>
+                  <LifeBuoy />
+                  Log a help request
+                </button>
+              </>
+            )}
+            {s.phase === "blocked" && (
+              <>
+                <h2>
+                  {s.comment
+                    ? "Test the instruction"
+                    : s.task
+                      ? "Add the missing instruction"
+                      : "Make the gap actionable"}
+                </h2>
+                {s.step !== s.before.step && <p>Still blocked · {s.step}</p>}
+                {!s.task && (
+                  <>
+                    <p>
+                      Only your observation is recorded here. Review a
+                      documentation task before sharing it in Jira.
+                    </p>
+                    {!s.runbook && (
+                      <p>Choose a linked Jira runbook to enable write-back.</p>
+                    )}
+                    <button
+                      className="primary"
+                      disabled={!s.runbook}
+                      onClick={() =>
+                        review({
+                          name: "gap",
+                          payload: {
+                            source: work.key,
+                            runbook: s.runbook,
+                            step: s.step,
+                          },
+                        })
+                      }
+                    >
+                      Review linked Jira task
+                    </button>
+                  </>
+                )}
+                {s.task && !s.comment && (
+                  <>
+                    <label>
+                      Instruction for {s.runbook}
+                      <textarea
+                        rows="3"
+                        value={s.note}
+                        maxLength={1500}
+                        onChange={(e) => patch({ note: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="preset"
+                      onClick={() =>
+                        patch({
+                          note: [
+                            "Match the account ID and invoice before adjusting the subscription.",
+                            "Open Finance Ops → Billing exceptions. Attach the invoice and wait for written approval.",
+                            "Record the approval reference and adjustment amount in the case.",
+                          ][s.index],
+                        })
+                      }
+                    >
+                      Insert example for review
+                    </button>
+                    <p>
+                      Verify this instruction with the process owner before
+                      posting. The example is fictional.
+                    </p>
+                    <button
+                      className="primary"
+                      disabled={!s.note.trim()}
+                      onClick={() =>
+                        review({
+                          name: "instruction",
+                          payload: {
+                            source: work.key,
+                            runbook: s.runbook,
+                            step: s.step,
+                            note: s.note,
+                          },
+                        })
+                      }
+                    >
+                      Review comment on {s.runbook}
+                    </button>
+                  </>
+                )}
+                <button
+                  className={s.comment ? "primary" : "help"}
+                  onClick={() => send("retry")}
+                >
+                  {s.comment
+                    ? "Retry blocked step"
+                    : "Retry without another write"}
+                  <ArrowRight />
+                </button>
+              </>
+            )}
+            {s.answers.length > 0 && (
+              <details open={!question}>
+                <summary>Recorded responses · {s.answers.length}/3</summary>
+                {s.answers.map((a) => (
+                  <p key={a.index}>
+                    <b>{decisions[a.index][0]}</b> · {a.text}
+                  </p>
+                ))}
+              </details>
+            )}
+            {s.phase === "attest" && (
+              <>
+                <p>
+                  Confirm only if you could complete the simulated work using
+                  this evidence. No credit or approval has been issued.
+                </p>
+                <button className="primary" onClick={() => send("attest")}>
+                  I completed this rehearsal
+                </button>
+                <button
+                  onClick={() =>
+                    patch({
+                      phase: s.before ? "retry" : "attempt",
+                      index: 2,
+                      answers: s.answers.slice(0, 2),
+                      answer: s.answers[2].text,
+                    })
+                  }
+                >
+                  Revise final step
+                </button>
+              </>
+            )}
+            {s.phase === "done" && (
+              <>
+                <h2>Completion self-reported</h2>
+                <p>
+                  Recorded by the backup. Jira evidence and Rovo responses do
+                  not independently verify completion.
+                </p>
+                <button className="primary" onClick={back}>
+                  Compare another handover <ArrowRight />
+                </button>
+              </>
+            )}
+            <Metrics s={s} />
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function Jira({ sample, art }) {
+  const [rows, list] = useState(null),
     [site, identify] = useState(""),
-    [backup, assign] = useState(""),
-    [approval, selectApproval] = useState(""),
-    [busy, lock] = useState(false),
-    [error, fail] = useState(""),
+    [pending, review] = useState(),
+    [history, save] = useState({}),
     [work, set] = useState(),
-    [book, choose] = useState(),
-    [task, created] = useState(),
-    [note, write] = useState(""),
-    [step, record] = useState(""),
-    [posted, saved] = useState(),
-    [done, finish] = useState(false),
-    [help, ask] = useState(0);
+    [error, fail] = useState(""),
+    [busy, lock] = useState(false);
+  const latch = useRef(false);
+  async function scan() {
+    list(null);
+    fail("");
+    try {
+      list(await invoke("discover", {}));
+    } catch {
+      list([]);
+      fail("Jira search is unavailable. Try a key or sample mode.");
+    }
+  }
   useEffect(() => {
-    if (window.parent !== window)
+    if (hosted) {
       import("@forge/bridge")
         .then(({ view }) => view.getContext())
         .then((ctx) => identify(ctx.siteUrl || "Jira Cloud"))
-        .catch(() => identify("Site context unavailable"));
-  }, []);
-  async function call(name, payload, then, confirmed = false) {
-    if (["gap", "instruction"].includes(name) && !confirmed) {
-      review({ name, payload, then });
-      return;
+        .catch(() => identify("Jira Cloud"));
+      scan();
     }
+  }, []);
+  const s = history[work?.key];
+  function patch(changes) {
+    save((prev) => ({
+      ...prev,
+      [work.key]: { ...prev[work.key], ...changes },
+    }));
+  }
+  function send(event, value) {
+    patch(transition(s, event, value));
+  }
+  async function request(name, payload) {
+    if (latch.current) return;
+    latch.current = true;
     lock(true);
     fail("");
+    review(null);
     try {
-      const { invoke } = await import("@forge/bridge");
-      then(await invoke(name, payload));
-    } catch (e) {
+      const result = await invoke(name, payload);
+      if (name === "workspace") {
+        set(result);
+        save((prev) => ({
+          ...prev,
+          [result.key]: prev[result.key] || start(result),
+        }));
+      } else send(name === "gap" ? "task" : "posted", result);
+    } catch {
       fail(
-        e.message + (confirmed ? " Check Jira before retrying a write." : ""),
+        name === "workspace"
+          ? "Unable to read that item. Check its key and your Jira access."
+          : "Write status uncertain. Check Jira for an existing task or comment before retrying.",
       );
     } finally {
+      latch.current = false;
       lock(false);
     }
   }
   return (
-    <main className="jira">
-      {site && <small>Jira workspace · {site}</small>}
-      <h1>Handover rehearsal</h1>
-      {pending && (
-        <Confirm
-          action={pending}
-          close={() => review(null)}
-          submit={() => {
-            review(null);
-            call(pending.name, pending.payload, pending.then, true);
-          }}
-        />
-      )}
-      {window.parent === window ? (
+    <main className="jira live">
+      {!hosted ? (
         <section className="card">
           <h2>
             <Link2 />
             Open inside Jira
           </h2>
           <p>
-            Local mode has no Jira connection. The Forge global page reads
-            linked issues and can create a documentation task or post an
-            instruction as you.
+            Use Apps → The Forgetting Company to rehearse real work with Rovo.
+            Local mode is disconnected.
           </p>
+          <button className="primary" onClick={sample}>
+            Try sample handover
+          </button>
         </section>
       ) : (
         <>
-          <p>
-            Simulate the assignee’s leave. Reads use your Jira access. Only the
-            two labeled write actions change Jira.
-          </p>
+          {pending && (
+            <Confirm
+              action={pending}
+              close={() => review(null)}
+              submit={() => request(pending.name, pending.payload)}
+            />
+          )}
+          {error && (
+            <p role="alert" className="notice">
+              {error}
+            </p>
+          )}
+          {busy && (
+            <p role="status">
+              {work
+                ? "Sending your confirmed Jira change…"
+                : "Reading Jira and connected evidence…"}
+            </p>
+          )}
           <fieldset disabled={busy}>
-            <form
-              className="row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                set(null);
-                choose(null);
-                call(
-                  "workspace",
-                  { key: e.target.issue.value.trim().toUpperCase() },
-                  (w) => {
-                    set(w);
-                    assign("");
-                    selectApproval("");
-                    choose(null);
-                    created(null);
-                    saved(null);
-                    record("");
-                    write("");
-                    finish(false);
-                    ask(0);
-                  },
-                );
-              }}
-            >
-              <input
-                name="issue"
-                required
-                aria-label="Work item key"
-                placeholder="OPS-248"
+            {work ? (
+              <Run
+                key={work.key}
+                {...{ work, s, patch, send, review, sample }}
+                back={() => {
+                  set(null);
+                  fail("");
+                }}
               />
-              <button className="primary">
-                {busy ? "Working…" : "Read work item"}
-              </button>
-            </form>
-            {work && (
-              <section className="card">
-                <small>Jira facts · {work.key}</small>
-                <h2>{work.title}</h2>
-                <p>Assignee · {work.owner || "Unknown"}</p>
-                <p>{work.description}</p>
-                <Connected key={work.key} work={work} report={work.report} />
-                <h3>Jira links</h3>
-                <p>
-                  Inspect linked approvals and procedures. Select the runbook to
-                  rehearse. Unrecorded relationships are unknown.
-                </p>
-                <label>
-                  Approval evidence · your selection
-                  <select
-                    value={approval}
-                    onChange={(e) => selectApproval(e.target.value)}
-                  >
-                    <option value="">Unknown</option>
-                    {work.links.map((l) => (
-                      <option
-                        disabled={l.key === book?.key}
-                        key={l.key + l.relation}
-                        value={l.key}
-                      >
-                        {l.key} · {l.title} · {l.status}
-                      </option>
+            ) : (
+              <>
+                <Discovery
+                  {...{ art, site, rows, scan, sample, error, history }}
+                  load={(key) => request("workspace", { key })}
+                />
+                {Object.keys(history).length > 0 && (
+                  <section className="card history">
+                    <h2>This session</h2>
+                    {Object.entries(history).map(([k, v]) => (
+                      <div key={k}>
+                        <button
+                          onClick={() => request("workspace", { key: k })}
+                        >
+                          {k} ·{" "}
+                          {v.phase === "done"
+                            ? "Self-reported complete"
+                            : "Resume"}{" "}
+                          <ArrowRight />
+                        </button>
+                        <Metrics s={v} />
+                      </div>
                     ))}
-                  </select>
-                </label>
-                <h3>Choose a linked runbook</h3>
-                {work.links.map((l) => (
-                  <button
-                    className="option"
-                    key={l.key + l.relation}
-                    disabled={!!task || l.key === approval}
-                    onClick={() =>
-                      call("read", { key: l.key }, (b) => {
-                        choose(b);
-                        record("");
-                        ask(0);
-                        finish(false);
-                      })
-                    }
-                  >
-                    {l.relation} · {l.key} · {l.title} · {l.status}
-                  </button>
-                ))}
-                {!work.links.length && (
-                  <p>No visible links. Link a runbook in Jira to rehearse.</p>
+                  </section>
                 )}
-              </section>
-            )}
-            {book && (
-              <section className="card">
-                <small>Selected runbook · {book.key}</small>
-                <h2>{book.title}</h2>
-                <p>{book.description || "No recorded description"}</p>
-                <label>
-                  Acting backup · simulation only
-                  <input
-                    placeholder="Backup owner"
-                    value={backup}
-                    onChange={(e) => assign(e.target.value)}
-                    disabled={done}
-                  />
-                </label>
-                <p>
-                  Rehearsing as {backup.trim() || "an unnamed backup"} ·
-                  Approval reference {approval || "unknown"}
-                </p>
-                {!done && (
-                  <button onClick={() => ask(help + 1)}>
-                    Log a help request ({help})
-                  </button>
-                )}
-                {!task && !done && (
-                  <>
-                    <label>
-                      Observed blocker · exact step and missing detail
-                      <textarea
-                        required
-                        maxLength="1500"
-                        value={step}
-                        onChange={(e) => record(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      className="primary"
-                      disabled={!step.trim()}
-                      onClick={() =>
-                        call(
-                          "gap",
-                          { source: work.key, runbook: book.key, step },
-                          created,
-                        )
-                      }
-                    >
-                      Create Jira Task and link to {work.key}
-                    </button>
-                  </>
-                )}
-                {task && (
-                  <p>
-                    {task.key} ·{" "}
-                    {task.linked
-                      ? "Linked to " + work.key
-                      : "Created but linking failed. Link manually in Jira. Do not recreate."}
-                  </p>
-                )}
-                {task && !posted && (
-                  <>
-                    <label>
-                      Instruction for {book.key}
-                      <textarea
-                        value={note}
-                        maxLength="1500"
-                        onChange={(e) => write(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      className="primary"
-                      disabled={!note.trim()}
-                      onClick={() =>
-                        call(
-                          "instruction",
-                          { source: work.key, runbook: book.key, step, note },
-                          saved,
-                        )
-                      }
-                    >
-                      Post Jira comment on {book.key}
-                    </button>
-                  </>
-                )}
-                {posted && (
-                  <p>
-                    Comment {posted.id} added. Retry “{step}” using the new
-                    instruction — {note}
-                  </p>
-                )}
-                {!done && ((!task && !step.trim()) || posted) && (
-                  <button className="option" onClick={() => finish(true)}>
-                    Record successful {posted ? "retry" : "rehearsal"}
-                  </button>
-                )}
-                <p>
-                  Self-reported · Completed {Number(done)}/1 · Help requests{" "}
-                  {help} · Unresolved steps {Number(!!step.trim() && !done)}
-                </p>
-              </section>
+              </>
             )}
           </fieldset>
-          {error && <p role="alert">{error}</p>}
         </>
       )}
     </main>

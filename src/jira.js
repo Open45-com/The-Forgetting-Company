@@ -1,6 +1,6 @@
 export function issueKey(key) {
   if (typeof key !== "string" || !/^[A-Z][A-Z0-9_]+-[1-9]\d*$/.test(key))
-    throw Error("Enter a Jira key such as OPS-248.");
+    throw Error("Enter a Jira key with a project code and issue number.");
   return key;
 }
 function required(value) {

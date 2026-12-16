@@ -1,0 +1,359 @@
+.live {
+  max-width: 1080px;
+  margin: 24px auto 60px;
+}
+.live .hero {
+  border-radius: 18px;
+  padding: 30px;
+  min-height: 185px;
+}
+.live .hero h1 {
+  margin: 10px 0;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.live .hero p {
+  color: #edeaff;
+  margin: 0;
+  max-width: 490px;
+}
+.live .hero div {
+  width: 58%;
+}
+.live .listTitle {
+  margin: 26px 0 12px;
+}
+.live .listTitle h2 {
+  margin: 5px 0;
+}
+.live .card {
+  margin: 0;
+  padding: 23px;
+}
+.live .cases,
+.livegrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.live .case {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  gap: 18px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.live .case:hover {
+  border-color: #8876db;
+  box-shadow: 0 4px 16px #41338714;
+}
+.live .case small,
+.live .case strong {
+  color: var(--purple);
+}
+.live .case.control small,
+.live .case.control strong {
+  color: #117464;
+}
+.live .case b {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.live .case strong {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.live .case span {
+  color: var(--sub);
+  font-size: 13px;
+}
+.live .lookup,
+.live .history,
+.live .evidence {
+  margin-top: 16px;
+}
+.live .lookup label,
+.live .lookup input,
+.live .lookup button,
+.live .welcome h2 {
+  margin: 0;
+}
+.live .lookup .row {
+  margin-top: 10px;
+  flex-wrap: nowrap;
+}
+.live .lookup p,
+.live .evidence > p {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.live .liveBack button {
+  padding-left: 0;
+}
+.live .caseTitle {
+  margin: 10px 0 15px;
+}
+.live .caseTitle p {
+  margin: 5px 0;
+}
+.live .coach {
+  padding: 15px 21px;
+}
+.live .coach h3 {
+  margin-bottom: 0;
+}
+.live .coach .primary {
+  margin: 0;
+}
+.livegrid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+}
+.live .chips,
+.sources,
+.steps {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.live .chips button,
+.live .steps span,
+.sources span {
+  background: #f1f1f8;
+  padding: 7px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.live .chips [aria-pressed="true"],
+.live .steps .currentStep {
+  background: var(--purple);
+  color: white;
+}
+.live .steps span {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.live .steps .passed,
+.live .receipt {
+  color: #146e61;
+  background: #e5f7ef;
+}
+.live .receipt {
+  padding: 12px;
+  border-radius: 9px;
+}
+.live .receipt svg {
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.live .procedure,
+.live .outcomes {
+  margin: 16px 0 0;
+  background: #f7f7fc;
+  border-radius: 12px;
+  padding: 15px;
+}
+.live .procedure p {
+  margin: 6px 0;
+  max-height: 215px;
+  overflow: auto;
+}
+.live .dossier details,
+.live .exercise details {
+  margin-top: 16px;
+}
+.live .dossier select {
+  margin-bottom: 0;
+}
+.live .exercise {
+  border-color: #d7d2f5;
+  box-shadow: 0 4px 20px #41338709;
+}
+.live .exercise h2 {
+  font-size: 23px;
+}
+.live .primary {
+  white-space: normal;
+}
+.live .exercise .primary,
+.live .flag {
+  width: 100%;
+}
+.live .flag {
+  background: #fff3de;
+  color: #814212;
+  margin-top: 10px;
+  padding: 13px;
+}
+.live .preset {
+  color: var(--purple);
+  font-weight: 650;
+  font-size: 13px;
+  text-align: left;
+  padding: 9px 0;
+  margin: 3px 0;
+}
+.live .outcomes > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.live .outcomes b,
+.live .outcomes span {
+  display: block;
+}
+.live .outcomes b {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+.live .outcomes span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.live .history > div {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 15px;
+}
+.live .history h2,
+.live .evidence h2 {
+  margin-top: 0;
+}
+.live .history button {
+  justify-content: start;
+  color: var(--purple);
+}
+.live [role="alert"],
+.live [role="status"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 14px;
+  background: #fff6e6;
+  border-radius: 10px;
+}
+.live dialog p {
+  max-height: 20vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.live .hero .sky {
+  max-width: 46%;
+  object-fit: contain;
+  object-position: bottom right;
+  right: 0;
+  height: auto;
+}
+@media (max-width: 830px) {
+  .live .card {
+    padding: 17px;
+  }
+  .live .hero h1 {
+    font-size: 26px;
+  }
+  .live .hero p {
+    font-size: 14px;
+  }
+  .live .steps span {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .live .case .row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .livegrid,
+  .live .cases,
+  .live .history > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live .hero {
+    padding: 22px 20px 96px;
+  }
+  .live .hero div {
+    width: 100%;
+  }
+  .live .hero .sky {
+    max-width: 265px;
+  }
+  .live .lookup .row {
+    flex-wrap: wrap;
+  }
+  .live .lookup .primary,
+  .live .coach .primary {
+    width: 100%;
+  }
+  .live .caseTitle h1 {
+    font-size: 22px;
+  }
+  .live .listTitle small,
+  .live .liveBack small {
+    font-size: 10px;
+  }
+  .live .liveBack {
+    flex-wrap: wrap;
+  }
+  .livegrid > div:first-child {
+    display: contents;
+  }
+  .live .evidence {
+    grid-row: 3;
+    margin-top: 0;
+  }
+  .live .coach h3 {
+    font-size: 16px;
+  }
+  .live .case b {
+    font-size: 18px;
+  }
+  .live .case {
+    gap: 12px;
+  }
+  .live .hero .sky {
+    bottom: -4px;
+  }
+  .live .coach {
+    gap: 10px;
+  }
+}
+
+.live .lookup .primary {
+  flex-shrink: 0;
+}
+.evidenceBar {
+  display: flex;
+  gap: 8px 17px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sub);
+  margin: 0 0 14px;
+}
+.evidenceBar button {
+  padding: 4px;
+  color: var(--purple);
+  margin-left: auto;
+  font-size: 13px;
+}
+.live .coach {
+  margin-bottom: 10px;
+}
+.live .case b {
+  overflow-wrap: anywhere;
+}
+.live .evidenceBar span {
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,7 @@
 import { makeResolver } from "@forge/resolver";
 import { asUser, route, getAppContext } from "@forge/api";
 import { plain, snapshot, documentGap, issueKey, comment } from "./jira.js";
+import { discoverRows } from "./rehearsal.js";
 import { inspect, tool } from "./evidence.js";
 async function request(path, body) {
   const response = await asUser().requestJira(path, {
@@ -18,6 +19,7 @@ async function request(path, body) {
   return text ? JSON.parse(text) : null;
 }
 const io = {
+  diagnose: (entry) => console.info("handover.graph", JSON.stringify(entry)),
   read: async (key) =>
     snapshot(
       await request(
@@ -65,11 +67,27 @@ const io = {
 };
 export const inspectHandover = (payload) => tool(payload, io);
 export const handler = makeResolver({
+  discover: async () => {
+    const recent = request(
+      route`/rest/api/3/search/jql?jql=${"updated >= -90d ORDER BY updated DESC"}&maxResults=30&fields=summary,issuelinks,labels`,
+    );
+    const queries = [
+      recent,
+      request(
+        route`/rest/api/3/search/jql?jql=${'labels in ("handover-gap","documented-control") ORDER BY updated DESC'}&maxResults=20&fields=summary,issuelinks,labels`,
+      ),
+    ];
+    const results = await Promise.allSettled(queries);
+    if (results.every((r) => r.status === "rejected"))
+      throw Error("Search unavailable");
+    return discoverRows(results.flatMap((r) => r.value?.issues || []));
+  },
   read: ({ payload }) => io.read(payload.key),
-  workspace: async ({ payload }) => {
+  workspace: async ({ payload, context }) => {
     const work = await io.read(payload.key);
     const report = await inspect(work.key, {
       ...io,
+      cloud: () => io.cloud() || context?.cloudId,
       read: async () => work,
     }).catch(() => null);
     return { ...work, report };

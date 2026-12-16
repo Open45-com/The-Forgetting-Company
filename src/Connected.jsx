@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Sparkles, Network } from "lucide-react";
-export function Connected({ work, report }) {
+export function Coach({ work, retry }) {
   const [error, fail] = useState(false);
   async function open() {
     try {
@@ -10,7 +10,9 @@ export function Connected({ work, report }) {
         agentKey: "handover-coach",
         agentName: "Handover Rehearsal Coach",
         prompt:
-          "Inspect " +
+          (retry
+            ? "Refresh the evidence and check recent runbook comments before retrying "
+            : "Inspect ") +
           work.key +
           " with inspect-handover. I am the backup. Cite visible evidence and rehearse one decision at a time. Stop at any unknown approval instruction.",
       });
@@ -37,60 +39,74 @@ export function Connected({ work, report }) {
           continue manually below.
         </p>
       )}
+    </>
+  );
+}
+export function Connected({ work, report }) {
+  const items = report?.items || [];
+  const merged = [
+    ...work.links.map((link) => ({
+      ...link,
+      ...items.find((i) => i.key === link.key),
+    })),
+    ...items.filter((i) => !work.links.some((l) => l.key === i.key)),
+  ];
+  return (
+    <section className="card evidence">
       <h2>
         <Network />
-        Connected evidence
+        Evidence trail
       </h2>
-      {!report ? (
+      <div className="sources">
+        <span>Jira REST · {work.links.length} links</span>
+        <span>Teamwork Graph · {report?.graph || "unavailable"}</span>
+        <span>Confluence · {report?.confluence || "unavailable"}</span>
+      </div>
+      {(!report || report.graph !== "visible") && (
         <p>
-          Additional evidence is unavailable. Continue with visible Jira links.
+          Direct links come from Jira REST. Graph coverage is incomplete or
+          unknown.
         </p>
-      ) : (
-        <>
-          <p>
-            Teamwork Graph · {report.graph} &nbsp; / &nbsp; Confluence ·{" "}
-            {report.confluence}
-          </p>
-          {report.items.map((i) => (
-            <details key={i.key}>
-              <summary>
-                {i.key} · {i.title} — {i.owner || "Owner unknown"}
-              </summary>
-              <small>
-                {i.via} · {i.relation} · {i.status}
-              </small>
-              <p>{i.excerpt || "No visible excerpt"}</p>
-              {i.instruction && (
-                <p>
-                  Jira comment {i.instruction.id} · {i.instruction.text}
-                </p>
-              )}
-            </details>
-          ))}
-          {report.pages.map((p) => (
-            <details key={p.id}>
-              <summary>
-                Confluence · {p.title} · Page {p.id}
-              </summary>
-              <p>{p.excerpt || "Text unavailable"}</p>
-            </details>
-          ))}
-          {report.incomplete && (
-            <p>Showing a limited selection of accessible records.</p>
-          )}
-          <p>
-            Visibility depends on your access. A link alone does not establish
-            approval.
-          </p>
-          <aside>
-            <small>Questions to rehearse</small>
-            {report.questions.map((q) => (
-              <p key={q}>{q}</p>
-            ))}
-          </aside>
-        </>
       )}
-    </>
+      {report?.pages.map((p) => (
+        <details key={p.id} open>
+          <summary>Confluence · {p.title}</summary>
+          <small>
+            Page {p.id}
+            {p.version ? " · v" + p.version : ""} · Excerpt
+          </small>
+          <p>{p.excerpt || "Text unavailable"}</p>
+        </details>
+      ))}
+      {merged.map((i) => (
+        <details key={i.key + i.relation}>
+          <summary>
+            {i.key} · {i.title}
+          </summary>
+          <small>
+            {i.via || "Jira"} · {i.relation} · {i.status || "Status unknown"}
+          </small>
+          <p>Owner · {i.owner || "Unknown"}</p>
+          <p>{i.excerpt || "No visible excerpt"}</p>
+          {i.instruction && (
+            <p>
+              Comment {i.instruction.id} · {i.instruction.text}
+            </p>
+          )}
+        </details>
+      ))}
+      {!merged.length && (
+        <p>
+          No visible Jira links. Link a runbook in Jira to enable a
+          documentation task.
+        </p>
+      )}
+      {report?.incomplete && <p>Only some records could be read.</p>}
+      <p>
+        Only visible evidence is shown. A link does not establish approval.
+        Missing evidence remains unknown.
+      </p>
+    </section>
   );
 }
 export function Confirm({ action, close, submit }) {

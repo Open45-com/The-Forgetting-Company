@@ -139,3 +139,54 @@ test("no source access stops further reads and invalid agent input fails safely"
     "unavailable",
   );
 });
+test("sanitized Graph diagnostics separate transport, access, GraphQL, empty and success", async () => {
+  const entries = [];
+  const diagnose = (e) => entries.push(e);
+  const errors = [
+    {
+      message: "personal secret",
+      path: ["jiraWorkItemHierarchy", "edges", 3, "node", "personal secret"],
+      extensions: { code: "FORBIDDEN", token: "personal secret" },
+    },
+  ];
+  for (const response of [
+    { ok: false, status: 403, json: async () => ({ errors }) },
+    { ok: true, status: 200, json: async () => ({ errors }) },
+    {
+      ok: true,
+      status: 200,
+      json: async () => ({ errors: [{ extensions: { code: "SECRET_CODE" } }] }),
+    },
+    graph([]),
+    graph([ref(103)]),
+    null,
+  ]) {
+    await inspect(source.key, {
+      ...io,
+      diagnose,
+      graph: async () => {
+        if (!response) throw Error("personal secret");
+        return response;
+      },
+    });
+  }
+  assert.deepEqual(
+    entries.map((r) => r.reason),
+    [
+      "http-error",
+      "graphql-error",
+      "graphql-error",
+      "empty",
+      "success",
+      "transport-error",
+    ],
+  );
+  assert.equal(entries[0].status, 403);
+  assert.equal(entries[0].code, "FORBIDDEN");
+  assert.equal(entries[0].path, "jiraWorkItemHierarchy.edges.#.node.?");
+  assert.equal(entries[4].count, 1);
+  assert.doesNotMatch(
+    JSON.stringify(entries),
+    /personal secret|SECRET_CODE|OPS-|Sam|ari:cloud/,
+  );
+});

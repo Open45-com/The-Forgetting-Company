@@ -6,7 +6,7 @@ Can a backup finish a subscription credit while the usual owner is away? Rehears
 
 ## Primary demo in Jira
 
-Open **Jira → Apps → The Forgetting Company**. Enter a real Jira request key, select **Read work item**, then **Rehearse with Rovo**. The production Custom UI loads the Jira workspace first. The Handover Rehearsal Coach calls the same read-only evidence action exposed by Atlassian MCP. The global page asks for confirmation before creating a linked documentation task or posting an instruction to a linked Jira runbook.
+Open **Jira → Apps → The Forgetting Company**. Choose a discovered **Leave rehearsal** or **Documented control**, select **Me**, then **Rehearse with Rovo**. A manual key and a clearly labeled sample exercise remain available on empty installs. The production Custom UI loads the Jira workspace first. The Handover Rehearsal Coach calls the same read-only evidence action exposed by Atlassian MCP. The global page asks for confirmation before creating a linked documentation task or posting an instruction to a linked Jira runbook.
 
 Use the [live demo guide](docs/LIVE-DEMO.md) for sandbox data, the exact Rovo prompt, Graph and permission checks, scope requirements and remaining live proof. See the [Marketplace checklist and listing draft](docs/MARKETPLACE.md) before changing distribution or licensing.
 

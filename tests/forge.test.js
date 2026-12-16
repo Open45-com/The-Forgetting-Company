@@ -64,6 +64,11 @@ test("the shared agent/MCP handler uses only user-scoped Jira, Graph and Conflue
   assert.equal(report.pages[0].excerpt, "Verify the invoice");
   const graph = calls.find((c) => c.identity.remote === "stargate");
   assert.equal(graph.path, "/graphql/twg");
+  assert.match(
+    JSON.parse(graph.init.body).query,
+    /kinds: \[LINKED, BLOCKS, BLOCKED_BY\]/,
+  );
+  assert.equal(JSON.parse(graph.init.body).operationName, "tfc_handover");
   assert.equal(
     JSON.parse(graph.init.body).variables.workItemAri,
     "ari:cloud:jira:site:issue/18",

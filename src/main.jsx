@@ -532,7 +532,7 @@ function App() {
         )}
       </main>
       <div hidden={!jira}>
-        <Jira />
+        <Jira sample={() => connect(false)} art={<Landscape />} />
       </div>
     </>
   );
