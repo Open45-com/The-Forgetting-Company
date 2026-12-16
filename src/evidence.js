@@ -294,7 +294,7 @@ export async function inspect(key, io) {
   )
     questions.push("Where can the backup read the procedure?");
   questions.push(
-    "Can the backup name the queue and the evidence required for approval?",
+    "What decision does the procedure require, and which record supports it?",
   );
   return {
     source: {

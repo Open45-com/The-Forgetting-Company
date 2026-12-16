@@ -16,25 +16,42 @@ import {
 } from "lucide-react";
 import { Coach, Connected, Confirm } from "./Connected.jsx";
 import { start, decisions, transition, outcome } from "./rehearsal.js";
+import { citations, retryEvidence } from "./citations.js";
 import "./live.css";
 
 const hosted = window.parent !== window;
 const invoke = async (name, payload) =>
   (await import("@forge/bridge")).invoke(name, payload);
-const choices = [
-  [
-    "I matched the invoice to the account.",
-    "The request has no matching invoice or account reference.",
-  ],
-  [
-    "I found the destination and required evidence in the procedure.",
-    "I could not find the approval queue or request type.",
-  ],
-  [
-    "I identified where to log the approval and adjustment.",
-    "I could not find where to record the decision.",
-  ],
-];
+function Sources({ refs, choose, repair = false }) {
+  if (!refs.length)
+    return (
+      <p>
+        {repair
+          ? "No matching instruction was found outside this runbook. Enter an owner-confirmed instruction or retry without writing."
+          : "No matching excerpt found. Check the evidence trail before responding."}
+      </p>
+    );
+  return (
+    <div className="quotes">
+      <small>
+        {repair
+          ? "Reference excerpts · verify before sharing"
+          : refs[0].other
+            ? "Other excerpts · check relevance"
+            : "Use a source or write your own response"}
+      </small>
+      {refs.map(({ source, text }) => (
+        <button
+          key={source + text}
+          onClick={() => choose(source + " · " + text)}
+        >
+          <span>{source}</span>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 function Metrics({ s }) {
   const current = outcome(s);
   return (
@@ -58,6 +75,16 @@ function Metrics({ s }) {
 }
 
 function Discovery({ art, site, rows, load, scan, sample, error, history }) {
+  const [filter, select] = useState("All");
+  const [limit, more] = useState(6);
+  const filtered = (rows || []).filter(
+    (r) => filter === "All" || (r.scenario || "Recent work") === filter,
+  );
+  if (filter !== "All")
+    filtered.sort((a, b) =>
+      a.key.localeCompare(b.key, "en", { numeric: true }),
+    );
+
   return (
     <>
       <section className="hero">
@@ -84,36 +111,70 @@ function Discovery({ art, site, rows, load, scan, sample, error, history }) {
         </button>
       </div>
       {rows?.length > 0 ? (
-        <div className="cases">
-          {rows.map((w) => (
-            <button
-              key={w.key}
-              className={
-                "case card " +
-                (w.scenario === "Documented control" ? "control" : "")
-              }
-              onClick={() => load(w.key)}
-            >
-              <small>
-                {w.scenario === "Documented control" ? (
-                  <ShieldCheck />
-                ) : (
-                  <BookOpen />
-                )}
-                {w.scenario || "Recent work"} · {w.key}
-              </small>
-              <b>{w.title}</b>
-              <div className="row">
-                <span>
-                  {w.count} Jira {w.count === 1 ? "link" : "links"}
-                </span>
-                <strong>
-                  {history[w.key] ? "Resume" : "Start rehearsal"} <ArrowRight />
-                </strong>
-              </div>
+        <>
+          <div className="chips filters">
+            {[
+              "All",
+              "Leave rehearsal",
+              "Documented control",
+              "Recent work",
+            ].map((f) => {
+              const count =
+                f === "All"
+                  ? rows.length
+                  : rows.filter((r) => (r.scenario || "Recent work") === f)
+                      .length;
+              return count ? (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => {
+                    select(f);
+                    more(6);
+                  }}
+                >
+                  {f} · {count}
+                </button>
+              ) : null;
+            })}
+          </div>
+          <div className="cases">
+            {filtered.slice(0, limit).map((w) => (
+              <button
+                key={w.key}
+                className={
+                  "case card " +
+                  (w.scenario === "Documented control" ? "control" : "")
+                }
+                onClick={() => load(w.key)}
+              >
+                <small>
+                  {w.scenario === "Documented control" ? (
+                    <ShieldCheck />
+                  ) : (
+                    <BookOpen />
+                  )}
+                  {w.scenario || "Recent work"} · {w.key}
+                </small>
+                <b>{w.title}</b>
+                <div className="row">
+                  <span>
+                    {w.count} Jira {w.count === 1 ? "link" : "links"}
+                  </span>
+                  <strong>
+                    {history[w.key] ? "Resume" : "Start rehearsal"}{" "}
+                    <ArrowRight />
+                  </strong>
+                </div>
+              </button>
+            ))}
+          </div>
+          {limit < filtered.length && (
+            <button className="help" onClick={() => more(limit + 6)}>
+              Show more · {filtered.length - limit} remaining
             </button>
-          ))}
-        </div>
+          )}
+        </>
       ) : (
         <section className="card welcome">
           <h2>
@@ -211,7 +272,7 @@ function LinkChoice({ title, work, value, exclude, change, locked }) {
   );
 }
 
-function Run({ work, s, patch, send, review, back, sample }) {
+function Run({ work, s, patch, send, review, back, sample, retry }) {
   const [blocking, show] = useState(false);
   const [full, showFull] = useState(null);
   const [loading, reading] = useState(false);
@@ -226,16 +287,16 @@ function Run({ work, s, patch, send, review, back, sample }) {
   const question = decisions[s.index];
   const attempt = s.phase === "attempt" || s.phase === "retry";
   const reviewed = !!s.task || s.phase === "done";
-  const evidence =
-    book?.excerpt ||
-    book?.instruction ||
-    s.comment ||
-    work.report?.pages.some((p) => p.excerpt) ||
-    (full?.available && full.key === s.runbook);
-  const suggested =
-    s.comment && s.index === s.blockIndex
-      ? "I would follow the reviewed instruction: " + s.note
-      : choices[s.index]?.[0];
+  const refs = citations(work, s);
+  const repairs = citations(work, s, true);
+  const observation = question
+    ? "I could not verify this from " +
+      (s.runbook || work.key) +
+      " for " +
+      work.key +
+      " — " +
+      question[1]
+    : "";
   async function readBook() {
     reading(true);
     try {
@@ -296,7 +357,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
               {["Me", ...backups].map((n) => (
                 <button
                   key={n}
-                  disabled={reviewed}
+                  disabled={s.phase === "done"}
                   aria-pressed={s.backup === n}
                   onClick={() => patch({ backup: n })}
                 >
@@ -307,11 +368,11 @@ function Run({ work, s, patch, send, review, back, sample }) {
             <input
               aria-label="Backup owner"
               placeholder="Or enter the acting backup"
-              disabled={reviewed}
+              disabled={s.phase === "done"}
               value={s.backup}
               onChange={(e) => patch({ backup: e.target.value })}
             />
-            <details>
+            <details open={s.index === 0}>
               <summary>Request · {work.key}</summary>
               <p>{work.description || "No recorded description"}</p>
             </details>
@@ -381,7 +442,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
               · {s.backup || "Choose a backup"}
             </small>
             <div className="steps">
-              {["Verify", "Approve", "Record"].map((v, i) => (
+              {["Verify", "Decide", "Record"].map((v, i) => (
                 <span
                   key={v}
                   className={
@@ -418,12 +479,23 @@ function Run({ work, s, patch, send, review, back, sample }) {
                 Comment {s.comment.id} on {s.runbook} · {s.note}
               </p>
             )}
+            {s.checks && (
+              <section className="checks">
+                <small>Evidence on retry · read back from Jira</small>
+                {s.checks.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+                <p>
+                  These checks cover records only. Completion is self-reported.
+                </p>
+              </section>
+            )}
             {attempt && (
               <>
                 <h2>{question[1]}</h2>
                 <p>
-                  {question[2]} Use the visible records. Choose a suggested
-                  statement only if it’s true.
+                  {question[2]} Cite a record or describe your action. An
+                  excerpt alone does not establish a decision.
                 </p>
                 {!blocking ? (
                   <>
@@ -437,14 +509,10 @@ function Run({ work, s, patch, send, review, back, sample }) {
                         placeholder="Describe what you would do…"
                       />
                     </label>
-                    {evidence && (
-                      <button
-                        className="preset"
-                        onClick={() => patch({ answer: suggested })}
-                      >
-                        Use “{suggested}”
-                      </button>
-                    )}
+                    <Sources
+                      refs={refs}
+                      choose={(answer) => patch({ answer })}
+                    />
                     <button
                       className="primary"
                       disabled={!s.answer.trim() || !s.backup.trim()}
@@ -458,7 +526,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
                     <button
                       className="flag"
                       onClick={() => {
-                        patch({ gap: choices[s.index][1] });
+                        patch({ gap: observation });
                         show(true);
                       }}
                     >
@@ -481,7 +549,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
                       className="primary"
                       disabled={!s.gap.trim()}
                       onClick={() => {
-                        send("block");
+                        send("block", work);
                         show(false);
                       }}
                     >
@@ -504,7 +572,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
                   {s.comment
                     ? "Test the instruction"
                     : s.task
-                      ? "Add the missing instruction"
+                      ? "Review a proposed instruction"
                       : "Make the gap actionable"}
                 </h2>
                 {s.step !== s.before.step && <p>Still blocked · {s.step}</p>}
@@ -546,23 +614,14 @@ function Run({ work, s, patch, send, review, back, sample }) {
                         onChange={(e) => patch({ note: e.target.value })}
                       />
                     </label>
-                    <button
-                      className="preset"
-                      onClick={() =>
-                        patch({
-                          note: [
-                            "Match the account ID and invoice before adjusting the subscription.",
-                            "Open Finance Ops → Billing exceptions. Attach the invoice and wait for written approval.",
-                            "Record the approval reference and adjustment amount in the case.",
-                          ][s.index],
-                        })
-                      }
-                    >
-                      Insert example for review
-                    </button>
+                    <Sources
+                      repair
+                      refs={repairs}
+                      choose={(note) => patch({ note })}
+                    />
                     <p>
-                      Verify this instruction with the process owner before
-                      posting. The example is fictional.
+                      Check the source and audience. An excerpt is not proof
+                      that the process owner approved this instruction.
                     </p>
                     <button
                       className="primary"
@@ -585,7 +644,10 @@ function Run({ work, s, patch, send, review, back, sample }) {
                 )}
                 <button
                   className={s.comment ? "primary" : "help"}
-                  onClick={() => send("retry")}
+                  onClick={() => {
+                    showFull(null);
+                    retry();
+                  }}
                 >
                   {s.comment
                     ? "Retry blocked step"
@@ -608,7 +670,7 @@ function Run({ work, s, patch, send, review, back, sample }) {
               <>
                 <p>
                   Confirm only if you could complete the simulated work using
-                  this evidence. No credit or approval has been issued.
+                  this evidence. No operational decision has been executed.
                 </p>
                 <button className="primary" onClick={() => send("attest")}>
                   I completed this rehearsal
@@ -688,12 +750,20 @@ export default function Jira({ sample, art }) {
   async function request(name, payload) {
     if (latch.current) return;
     latch.current = true;
-    lock(true);
+    lock(name);
     fail("");
     review(null);
     try {
-      const result = await invoke(name, payload);
-      if (name === "workspace") {
+      const result = await invoke(
+        name === "retry" ? "workspace" : name,
+        payload,
+      );
+      if (name === "retry") {
+        if (result.key !== work.key) throw Error("Work item changed");
+        const checks = retryEvidence(s.baseline || work, result, s);
+        set(result);
+        patch({ ...transition(s, "retry"), checks });
+      } else if (name === "workspace") {
         set(result);
         save((prev) => ({
           ...prev,
@@ -702,9 +772,11 @@ export default function Jira({ sample, art }) {
       } else send(name === "gap" ? "task" : "posted", result);
     } catch {
       fail(
-        name === "workspace"
-          ? "Unable to read that item. Check its key and your Jira access."
-          : "Write status uncertain. Check Jira for an existing task or comment before retrying.",
+        name === "retry"
+          ? "Could not reread Jira. The step remains blocked. Check access and try again."
+          : name === "workspace"
+            ? "Unable to read that item. Check its key and your Jira access."
+            : "Write status uncertain. Check Jira for an existing task or comment before retrying.",
       );
     } finally {
       latch.current = false;
@@ -743,9 +815,11 @@ export default function Jira({ sample, art }) {
           )}
           {busy && (
             <p role="status">
-              {work
-                ? "Sending your confirmed Jira change…"
-                : "Reading Jira and connected evidence…"}
+              {busy === "retry"
+                ? "Checking the latest Jira links, runbook and page versions…"
+                : work
+                  ? "Sending your confirmed Jira change…"
+                  : "Reading Jira and connected evidence…"}
             </p>
           )}
           <fieldset disabled={busy}>
@@ -753,6 +827,21 @@ export default function Jira({ sample, art }) {
               <Run
                 key={work.key}
                 {...{ work, s, patch, send, review, sample }}
+                retry={() =>
+                  request("retry", {
+                    key: work.key,
+                    ...(s.comment
+                      ? {
+                          check: {
+                            id: s.comment.id,
+                            runbook: s.runbook,
+                            note: s.note,
+                            step: s.step,
+                          },
+                        }
+                      : {}),
+                  })
+                }
                 back={() => {
                   set(null);
                   fail("");

@@ -357,3 +357,54 @@
 .live .evidenceBar span {
   overflow-wrap: anywhere;
 }
+
+.live .filters {
+  margin: 0 0 16px;
+}
+.quotes {
+  margin: 14px 0;
+}
+.quotes button {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 11px 14px;
+  text-align: left;
+  border: 1px solid #dedaf4;
+  background: #faf9ff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.quotes button:hover {
+  border-color: var(--purple);
+  background: #f0edff;
+}
+.quotes span {
+  display: block;
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 800;
+}
+.checks {
+  border: 1px solid #d8deec;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 15px 0;
+}
+.live .checks p {
+  font-size: 13px;
+  margin: 7px 0;
+}
+.live .checks p:last-child {
+  margin-bottom: 0;
+  color: var(--sub);
+}
+.live .case b {
+  font-size: 17px;
+}
+.live .case {
+  gap: 12px;
+  padding: 19px;
+}

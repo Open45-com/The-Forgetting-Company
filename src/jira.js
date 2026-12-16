@@ -84,10 +84,11 @@ export async function documentGap({ source, runbook, step }, io) {
   }
   return { key: task.key, linked: true };
 }
-export function comment({ runbook, step, note }, io) {
-  return io.comment(issueKey(runbook), {
-    body: doc(
-      "Handover instruction · " + required(step) + "\n" + required(note),
-    ),
-  });
+export function commentBody({ step, note }) {
+  return doc(
+    "Handover instruction · " + required(step) + "\n" + required(note),
+  );
+}
+export function comment(payload, io) {
+  return io.comment(issueKey(payload.runbook), { body: commentBody(payload) });
 }

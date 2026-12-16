@@ -5,13 +5,13 @@ export const decisions = [
     "Name the request and the evidence you checked.",
   ],
   [
-    "Route approval",
-    "Where would you send this for approval?",
-    "Name the queue, request type and required evidence.",
+    "Check the decision",
+    "What decision or approval is needed?",
+    "Identify the decision maker and supporting evidence, if approval applies.",
   ],
   [
     "Close the loop",
-    "What would you record after approval?",
+    "What would you record when finished?",
     "Describe the decision and the record you would update.",
   ],
 ];
@@ -87,6 +87,23 @@ export function transition(s, event, value) {
       ...archive,
       phase: "blocked",
       blockIndex: s.index,
+      baseline:
+        s.blockIndex === s.index && s.baseline
+          ? s.baseline
+          : value && {
+              links: value.links.map(({ key }) => ({ key })),
+              report: {
+                items:
+                  value.report?.items
+                    .filter((i) => i.key === s.runbook)
+                    .map(({ key, excerpt }) => ({ key, excerpt })) || [],
+                pages:
+                  value.report?.pages.map(({ id, version }) => ({
+                    id,
+                    version,
+                  })) || [],
+              },
+            },
       unresolved: 1,
       step,
       answer: "",
@@ -128,7 +145,9 @@ export function discoverRows(issues) {
     if (
       count ||
       scenario ||
-      /handover|adjustment|credit|rehears/i.test(item.fields.summary)
+      /handover|renewal|rehears|purchase order|adjustment|credit/i.test(
+        item.fields.summary,
+      )
     )
       unique.set(item.key, {
         key: item.key,
@@ -137,14 +156,14 @@ export function discoverRows(issues) {
         scenario,
       });
   }
-  return [...unique.values()]
-    .sort(
-      (a, b) =>
-        Number(!!b.scenario) - Number(!!a.scenario) ||
-        (a.scenario
-          ? Number(a.scenario === "Documented control") -
-            Number(b.scenario === "Documented control")
-          : b.count - a.count),
-    )
-    .slice(0, 4);
+  const byKey = (a, b) => a.key.localeCompare(b.key, "en", { numeric: true });
+  const rows = [...unique.values()].sort(byKey);
+  const featured = ["Leave rehearsal", "Documented control"]
+    .map((type) => rows.find((r) => r.scenario === type))
+    .filter(Boolean);
+  return [
+    ...featured,
+    ...rows.filter((r) => !featured.includes(r) && r.scenario),
+    ...rows.filter((r) => !r.scenario),
+  ];
 }

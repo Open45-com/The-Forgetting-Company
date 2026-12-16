@@ -24,7 +24,7 @@ test("discovery prioritizes visible labels, deduplicates recent work and omits u
   );
   assert.equal(rows[0].count, 3);
 });
-test("Forge discovery uses two bounded asUser searches and falls back when one is denied", async (t) => {
+test("Forge discovery uses three bounded asUser searches and falls back when one is denied", async (t) => {
   const requests = [];
   globalThis.__forge_fetch__ = async (identity, path, init) => {
     requests.push({ identity, path, init });
@@ -40,7 +40,7 @@ test("Forge discovery uses two bounded asUser searches and falls back when one i
     call: { functionKey: "discover", payload: { jql: "ignored" } },
   });
   assert.equal(rows[0].key, "BILL-42");
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
   assert.ok(
     requests.every(
       (r) =>

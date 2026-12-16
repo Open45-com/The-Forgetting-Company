@@ -1,6 +1,13 @@
 import { makeResolver } from "@forge/resolver";
 import { asUser, route, getAppContext } from "@forge/api";
-import { plain, snapshot, documentGap, issueKey, comment } from "./jira.js";
+import {
+  commentBody,
+  plain,
+  snapshot,
+  documentGap,
+  issueKey,
+  comment,
+} from "./jira.js";
 import { discoverRows } from "./rehearsal.js";
 import { inspect, tool } from "./evidence.js";
 async function request(path, body) {
@@ -104,8 +111,10 @@ export const handler = makeResolver({
     );
     const queries = [
       recent,
-      request(
-        route`/rest/api/3/search/jql?jql=${'labels in ("handover-gap","documented-control") ORDER BY updated DESC'}&maxResults=20&fields=summary,issuelinks,labels`,
+      ...["handover-gap", "documented-control"].map((label) =>
+        request(
+          route`/rest/api/3/search/jql?jql=${'labels = "' + label + '" ORDER BY key ASC'}&maxResults=100&fields=summary,issuelinks,labels`,
+        ),
       ),
     ];
     const results = await Promise.allSettled(queries);
@@ -121,7 +130,28 @@ export const handler = makeResolver({
       cloud: () => io.cloud() || context?.cloudId,
       read: async () => work,
     }).catch(() => null);
-    return { ...work, report };
+    let commentCheck;
+    const check = payload.check;
+    if (check?.id) {
+      commentCheck = "unverified";
+      if (
+        /^\d{1,24}$/.test(check.id) &&
+        work.links.some((l) => l.key === check.runbook)
+      ) {
+        try {
+          const row = await request(
+            route`/rest/api/3/issue/${issueKey(check.runbook)}/comment/${check.id}`,
+          );
+          const expected = commentBody(check);
+          if (String(row.id) === String(check.id))
+            commentCheck =
+              plain(row.body) === plain(expected) ? "matches" : "different";
+        } catch {
+          /* The caller may no longer have access to the comment. */
+        }
+      }
+    }
+    return { ...work, report, commentCheck };
   },
   gap: ({ payload }) => documentGap(payload, io),
   instruction: async ({ payload }) => {
