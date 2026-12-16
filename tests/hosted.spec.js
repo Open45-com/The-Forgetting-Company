@@ -36,12 +36,16 @@ async function setup(page, width = 1100, mode = "cases") {
         const cases = [
           {
             key: "BIZ-12",
+            ownerId: "a",
+            owner: "Maya",
             title: "Subscription adjustment · Northstar Studio",
             count: 3,
             scenario: "Leave rehearsal",
           },
           {
             key: "BIZ-22",
+            ownerId: "b",
+            owner: "Sam",
             title: "Subscription adjustment · Atlas Coffee",
             count: 3,
             scenario: "Documented control",
@@ -519,4 +523,23 @@ test("clean-site guide works from unlabeled Jira records through cancel, read-on
       .filter(([m]) => m === "invoke")
       .map(([, a]) => a.functionKey),
   ).toEqual(["discover", "discover", "workspace", "workspace", "workspace"]);
+});
+test("leave coverage checks multiple records without a Jira write", async ({
+  page,
+}) => {
+  const { frame, click, calls } = await setup(page, 820);
+  await frame.locator(".coverage summary").click();
+  await click("Check 2 handovers");
+  await expect(frame.locator(".coverage")).toContainText("2 routes to verify");
+  await expect(frame.locator(".coverRow").last()).toContainText(
+    "DEALS-EXCEPTIONS",
+  );
+  expect(
+    (await calls())
+      .filter(([m, a]) => m === "invoke")
+      .map(([, a]) => a.functionKey),
+  ).toEqual(["discover", "workspace", "workspace"]);
+  await frame.locator(".coverage select").selectOption("a");
+  await expect(frame.locator(".coverRow")).toHaveCount(1);
+  await expect(frame.locator(".coverRow")).toContainText("BIZ-12");
 });

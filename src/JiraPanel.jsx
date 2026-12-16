@@ -1,3 +1,4 @@
+import { Coverage } from "./Coverage.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -79,7 +80,18 @@ function Metrics({ s }) {
   );
 }
 
-function Discovery({ art, site, rows, load, scan, sample, error, history }) {
+function Discovery({
+  coverage,
+  setCoverage,
+  art,
+  site,
+  rows,
+  load,
+  scan,
+  sample,
+  error,
+  history,
+}) {
   const [filter, select] = useState("All");
   const [limit, more] = useState(6);
   const filtered = (rows || []).filter(
@@ -117,6 +129,14 @@ function Discovery({ art, site, rows, load, scan, sample, error, history }) {
       </div>
       {rows?.length > 0 ? (
         <>
+          <Coverage
+            rows={rows}
+            history={history}
+            load={load}
+            read={invoke}
+            state={coverage}
+            setState={setCoverage}
+          />
           <div className="chips filters">
             {[
               "All",
@@ -742,6 +762,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
 }
 
 export default function Jira({ sample, art }) {
+  const [coverage, setCoverage] = useState({});
   const [rows, list] = useState(null),
     [site, identify] = useState(""),
     [pending, review] = useState(),
@@ -751,6 +772,7 @@ export default function Jira({ sample, art }) {
     [busy, lock] = useState(false);
   const latch = useRef(false);
   async function scan() {
+    setCoverage({});
     list(null);
     fail("");
     try {
@@ -882,7 +904,17 @@ export default function Jira({ sample, art }) {
             ) : (
               <>
                 <Discovery
-                  {...{ art, site, rows, scan, sample, error, history }}
+                  {...{
+                    coverage,
+                    setCoverage,
+                    art,
+                    site,
+                    rows,
+                    scan,
+                    sample,
+                    error,
+                    history,
+                  }}
                   load={(key) => request("workspace", { key })}
                 />
                 {Object.keys(history).length > 0 && (

@@ -4,6 +4,12 @@ Codegeist 2026 · Business Teams · Atlassian Forge
 
 Can a backup finish a subscription credit while the usual owner is away? Rehearse it against the recorded procedure. An undocumented route is an unknown. The exercise measures process outcomes and never scores a colleague.
 
+## Rehearse leave across several requests
+
+In Jira, expand **Plan leave cover**. Pick an assignee or keep the mixed list, then check up to six visible items. This reads the same evidence as each individual rehearsal. No assignment changes or Jira writes occur during the scan.
+
+Open a row, rehearse the work, and return to the same group. Recheck after a documentation change to see which route statuses changed. A candidate still needs human verification. Limited evidence is shown separately. Completion counts only the backup's explicit attestation in this session. The results cover a discovery sample, not the person's entire workload.
+
 ## Primary demo in Jira
 
 **New site or no labels?** Follow the [first-minute guide](docs/CLEAN-SITE.md) for the sample, a visible Jira key or a matched pair of requests with one runbook each.

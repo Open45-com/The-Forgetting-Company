@@ -156,6 +156,12 @@ export function discoverRows(issues) {
       unique.set(item.key, {
         key: item.key,
         title: item.fields.summary,
+        ...(item.fields.assignee?.accountId
+          ? {
+              ownerId: item.fields.assignee.accountId,
+              owner: item.fields.assignee.displayName || "Assigned",
+            }
+          : {}),
         count,
         scenario,
       });

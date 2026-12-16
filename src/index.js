@@ -120,13 +120,13 @@ export const inspectHandover = (payload) => tool(payload, io);
 export const handler = makeResolver({
   discover: async () => {
     const recent = request(
-      route`/rest/api/3/search/jql?jql=${"updated >= -90d ORDER BY updated DESC"}&maxResults=30&fields=summary,issuelinks,labels`,
+      route`/rest/api/3/search/jql?jql=${"updated >= -90d ORDER BY updated DESC"}&maxResults=30&fields=summary,issuelinks,labels,assignee`,
     );
     const queries = [
       recent,
       ...["handover-gap", "documented-control"].map((label) =>
         request(
-          route`/rest/api/3/search/jql?jql=${'labels = "' + label + '" ORDER BY key ASC'}&maxResults=100&fields=summary,issuelinks,labels`,
+          route`/rest/api/3/search/jql?jql=${'labels = "' + label + '" ORDER BY key ASC'}&maxResults=100&fields=summary,issuelinks,labels,assignee`,
         ),
       ),
     ];

@@ -513,3 +513,63 @@
   border-left: 2px solid #dedaf4;
   padding-left: 12px;
 }
+.live .coverage {
+  display: block;
+  margin: 14px 0;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.coverage summary {
+  font-weight: 700;
+  color: #4538a4;
+  cursor: pointer;
+}
+.coverTools,
+.coverageCounts,
+.live .coverRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.coverTools label {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.coverTools select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.coverageCounts {
+  margin: 15px 0;
+  padding: 12px;
+  background: #f1efff;
+  color: #433896;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.live .coverRow {
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid #e1e4ed;
+  border-radius: 0;
+  padding: 12px 4px;
+  font-size: 13px;
+}
+.coverRow span:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.coverRow small {
+  display: block;
+  margin-top: 4px;
+}
+.coverRow .not_found {
+  color: #96420b;
+}
+.coverRow .candidate {
+  color: #116854;
+}
