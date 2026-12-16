@@ -1,4 +1,8 @@
+import { routeEvidence } from "../src/routes.js";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.exposeFunction("inspectRoute", routeEvidence);
+});
 async function setup(page, width = 1100, mode = "cases") {
   await page.setViewportSize({ width: width + 4, height: 1100 });
   await page.route("https://forge.test/**", async (route) => {
@@ -14,6 +18,7 @@ async function setup(page, width = 1100, mode = "cases") {
     if (!/^\/(index\.html|assets\/[\w.-]+)$/.test(path)) return route.abort();
     return route.fulfill({ path: "dist" + path });
   });
+
   await page.addInitScript((mode) => {
     window.calls = [];
     window.__bridge = {
@@ -70,7 +75,7 @@ async function setup(page, width = 1100, mode = "cases") {
               ? "Review invoice details."
               : "1. Check invoice and account ID.\n2. " +
                 (control
-                  ? "Send to Finance Ops → Billing exceptions."
+                  ? "Open the DEALS-EXCEPTIONS queue, select Deal Desk review, attach the supporting record and wait for a decision."
                   : "Obtain approval for credits above $250.") +
                 "\n3. Record amount and approval link.",
           }));
@@ -89,6 +94,10 @@ async function setup(page, width = 1100, mode = "cases") {
             items[0].excerpt =
               "Verify the partner notice.\nGet Channels sign-off before proceeding.\nRecord the decision.";
             items[1].excerpt = "Obtain approval from Channels.";
+            items[0].instruction = {
+              id: "84900",
+              text: "Submit the agreement to the CHANNELS-DEMO queue for Channels sign-off (fictional route for rehearsal BIZ-41 only).",
+            };
           }
           if (payload.check)
             items.push({
@@ -97,7 +106,7 @@ async function setup(page, width = 1100, mode = "cases") {
               relation: "relates to",
               via: "Jira",
             });
-          return {
+          const work = {
             key: payload.key,
             commentCheck: payload.check ? "matches" : undefined,
             title: purchase
@@ -125,6 +134,11 @@ async function setup(page, width = 1100, mode = "cases") {
               confluence: "visible",
             },
           };
+          work.report.route = await window.inspectRoute({
+            ...work.report,
+            source: { key: work.key, excerpt: work.description },
+          });
+          return work;
         }
         if (functionKey === "read")
           return { description: "Complete procedure" };
@@ -151,6 +165,9 @@ test("production iframe guides an entirely clickable rehearsal, review, repair a
   await expect(frame.locator(".case")).toHaveCount(2);
   await page.screenshot({ path: ".local/discovery.png" });
   await click(/BIZ-12/);
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "regional review portal",
+  );
   await expect(frame.locator(".evidence details")).toHaveCount(4);
   await expect(
     frame.locator(".evidenceBar").getByText(/Teamwork Graph · visible/),
@@ -199,6 +216,10 @@ test("production iframe guides an entirely clickable rehearsal, review, repair a
   await expect(frame.locator(".outcomes")).toContainText("1 → 0");
   await click("Compare another handover");
   await click(/BIZ-22/);
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "BIZ-23 · DEALS-EXCEPTIONS queue",
+  );
+  await page.screenshot({ path: ".local/control-route.png" });
   await click(/^Me$/);
   await answer();
   await answer();
@@ -291,6 +312,12 @@ test("short iframe scrolls to the question and keeps the human's route observati
   await page.setViewportSize({ width: 884, height: 484 });
   await frame.getByLabel("Work item key").fill("BIZ-99");
   await click("Read work item");
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "No explicit submission destination found in visible evidence.",
+  );
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "restricted to BIZ-41 only",
+  );
   await click(/^Me$/);
   await click("I’m blocked here");
   await expect(
@@ -303,6 +330,10 @@ test("short iframe scrolls to the question and keeps the human's route observati
     name: "What decision or approval is needed?",
   });
   await expect(next).toBeFocused();
+  await expect(frame.locator(".quotes button").first()).toBeDisabled();
+  await expect(frame.locator(".quotes button").first()).toContainText(
+    "fictional route for rehearsal BIZ-41 only",
+  );
   await expect
     .poll(() => next.evaluate((n) => n.getBoundingClientRect().top))
     .toBeLessThan(80);

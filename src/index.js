@@ -9,6 +9,7 @@ import {
   comment,
 } from "./jira.js";
 import { discoverRows } from "./rehearsal.js";
+import { routeLines, commentInstruction } from "./routes.js";
 import { inspect, tool } from "./evidence.js";
 async function request(path, body) {
   const response = await asUser().requestJira(path, {
@@ -80,11 +81,23 @@ const io = {
     const result = await request(
       route`/rest/api/3/issue/${issueKey(key)}/comment?orderBy=-created&maxResults=5`,
     );
+    let latest;
     for (const comment of result.comments) {
       const text = plain(comment.body);
-      if (text.startsWith("Handover instruction · "))
-        return { id: comment.id, text: text.slice(0, 600) };
+      const visible = text.trim().slice(0, 600);
+      if (visible.startsWith("Handover instruction · ")) {
+        latest ??= { id: comment.id, text: visible };
+        if (
+          visible.length < 600 &&
+          routeLines(commentInstruction(visible)).length
+        )
+          return { id: comment.id, text: visible };
+      } else {
+        const lines = routeLines(visible);
+        if (lines.length) return { id: comment.id, text: lines[0] };
+      }
     }
+    return latest;
   },
   graph: (query, variables) =>
     asUser().requestTeamworkGraph(query, variables, "tfc_handover"),

@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { Observation } from "./Observation.jsx";
-import { Coach, Connected, Confirm } from "./Connected.jsx";
+import { Coach, Connected, Confirm, RouteCheck } from "./Connected.jsx";
 import { start, decisions, transition, outcome } from "./rehearsal.js";
 import { citations, retryEvidence } from "./citations.js";
 import "./live.css";
@@ -41,12 +41,16 @@ function Sources({ refs, choose, repair = false }) {
             ? "Other excerpts · check relevance"
             : "Use a source or write your own response"}
       </small>
-      {refs.map(({ source, text }) => (
+      {refs.map(({ source, text, related }) => (
         <button
           key={source + text}
+          disabled={!!related}
           onClick={() => choose(source + " · " + text)}
         >
-          <span>{source}</span>
+          <span>
+            {source}
+            {related ? " · " + related + " only · reference only" : ""}
+          </span>
           {text}
         </button>
       ))}
@@ -377,6 +381,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
           View evidence ↓
         </button>
       </div>
+      <RouteCheck route={work.report?.route} />
       <div className="livegrid">
         <div>
           <section className="card dossier">

@@ -1,7 +1,15 @@
 import React, { useState } from "react";
 import { gaps, observationDraft } from "./observations.js";
 
-export function Observation({ work, s, refs, save, cancel, editing = false }) {
+export function Observation({
+  work,
+  s,
+  refs: suggestions,
+  save,
+  cancel,
+  editing = false,
+}) {
+  const refs = suggestions.filter((r) => !r.related);
   const [selected, select] = useState(editing ? s.gapKind || "" : "");
   const [draft, write] = useState(editing ? s.gap : "");
   const [source, pick] = useState(

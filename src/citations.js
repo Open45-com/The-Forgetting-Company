@@ -1,7 +1,13 @@
+import {
+  destination,
+  restrictedTo,
+  routeLines,
+  commentInstruction,
+} from "./routes.js";
 // Select verbatim excerpts, never infer a procedure from a label or an owner.
 const cues = [
   /\b(check|verify|compare|confirm|match|validate|review|inspect)\b/i,
-  /\b(approval|approve|approver|sign.off|send|route|submit|escalate|authorize|authorise|decision|notify)\b/i,
+  /\b(approval|approve|approver|sign.off|send|route|submit|escalate|authorize|authorise|decision|notify|open|use|visit|access|file|upload|post)\b/i,
   /\b(record|save|attach|log|close|update|document|archive|store|capture)\b/i,
 ];
 const uncertain =
@@ -22,11 +28,43 @@ export function citations(work, s, repair = false) {
       .map((i) => [i.key, i.excerpt]),
   ];
   const refs = [];
+  if (index === 1) {
+    const routes = [
+      ...(work.report?.route?.candidates || []),
+      ...(work.report?.route?.relatedOnly || []),
+    ];
+    for (const item of items) {
+      const c = item.instruction;
+      if (c?.id && c.text?.length < 600) {
+        for (const excerpt of routeLines(commentInstruction(c.text)))
+          routes.push({ source: item.key + " comment " + c.id, excerpt });
+      }
+    }
+    for (const { source, excerpt } of routes) {
+      if (!destination(excerpt) || refs.some((r) => r.text === excerpt))
+        continue;
+      const scope = restrictedTo(excerpt);
+      const related = scope && scope !== work.key;
+      if (
+        repair &&
+        (related ||
+          source === s.runbook ||
+          source.startsWith(s.runbook + " comment "))
+      )
+        continue;
+      refs.push({
+        source,
+        text: excerpt,
+        ...(related ? { related: scope } : {}),
+      });
+    }
+  }
   const other = [];
   if (
     s.comment &&
     s.blockIndex === index &&
     work.commentCheck === "matches" &&
+    (!restrictedTo(s.note) || restrictedTo(s.note) === work.key) &&
     !repair
   )
     refs.push({ source: s.runbook + " comment " + s.comment.id, text: s.note });
@@ -43,32 +81,33 @@ export function citations(work, s, repair = false) {
         refs.some((r) => r.text === line)
       )
         continue;
+      if (restrictedTo(line) && restrictedTo(line) !== work.key) {
+        if (index === 1 && !repair && destination(line))
+          refs.push({ source, text: line, related: restrictedTo(line) });
+        continue;
+      }
       if (!cues[index].test(line)) {
         if (!repair && !other.some((r) => r.source === source))
           other.push({ source, text: line, other: true });
         continue;
       }
       if (repair && (uncertain.test(line) || !/[.!]$/.test(line))) continue;
-      if (
-        repair &&
-        index === 1 &&
-        !/\b(?:send|route|submit|notify|escalate|contact|forward|request|obtain|refer|assign)\b.+\b(?:to|via|from|through|in|at|using)\b\s+\S+|\b(?:notify|contact)\s+\S+/i.test(
-          line,
+      if (repair && index === 1) {
+        if (s.gapKind === "Route missing" && !destination(line)) continue;
+        if (
+          !destination(line) &&
+          !/\b(?:notify|contact|escalate|send|obtain|refer|assign)\s+\S+/i.test(
+            line,
+          )
         )
-      )
-        continue;
-      // An approver alone cannot resolve an observation about where to submit.
-      if (
-        repair &&
-        index === 1 &&
-        s.gapKind === "Route missing" &&
-        !/\b(?:portal|form|queue|inbox|channel|workspace|ticket|board|project|system|page|folder|workflow|desk|address|mailbox|link)\b|https?:\/\/|[\w.+-]+@[\w.-]+|#[\w-]+/i.test(
-          line,
-        )
-      )
-        continue;
+          continue;
+      }
       refs.push({ source, text: line });
     }
+  }
+  if (index === 1) {
+    const priority = (r) => (r.related ? 1 : destination(r.text) ? 2 : 0);
+    refs.sort((a, b) => priority(b) - priority(a));
   }
   return (refs.length ? refs : other).slice(0, 4);
 }

@@ -41,10 +41,48 @@ test("the shared agent/MCP handler uses only user-scoped Jira, Graph and Conflue
           },
         },
       });
+    if (path.includes("/issue/FIN-9/comment?"))
+      return Response.json({
+        comments: [
+          {
+            id: "85000",
+            body: {
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ text: "Handover instruction · Review" }],
+                },
+                {
+                  type: "paragraph",
+                  content: [{ text: "Hold until sign-off." }],
+                },
+              ],
+            },
+          },
+          {
+            id: "84900",
+            body: {
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      text: "Submit the CL-808 agreement reference and territory to the CHANNELS-DEMO queue for Channels sign-off (fictional route for rehearsal OPS-49 only).",
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      });
     if (path.includes("/issue/27?"))
       return Response.json({
         key: "FIN-9",
-        fields: { summary: "Approval", assignee: { displayName: "Pat" } },
+        fields: {
+          summary: "Approval runbook",
+          assignee: { displayName: "Pat" },
+        },
       });
     if (path.includes("/issue/OPS-8?"))
       return Response.json({
@@ -63,6 +101,9 @@ test("the shared agent/MCP handler uses only user-scoped Jira, Graph and Conflue
   assert.equal(report.state, "read");
   assert.equal(report.graph, "visible");
   assert.equal(report.items[0].owner, "Pat");
+  assert.equal(report.route.relatedOnly[0].source, "FIN-9 comment 84900");
+  assert.equal(report.route.relatedOnly[0].scope, "OPS-49");
+  assert.equal(report.route.candidates.length, 0);
   assert.equal(report.pages[0].excerpt, "Verify the invoice");
   const graph = calls.find((c) => c.identity.remote === "stargate");
   assert.equal(graph.path, "/graphql/twg");

@@ -480,3 +480,36 @@
   outline: 2px solid var(--purple);
   outline-offset: 2px;
 }
+
+.live .routeCheck {
+  border: 1px solid #dedaf4;
+  border-left: 4px solid var(--purple);
+  border-radius: 12px;
+  background: white;
+  padding: 14px 18px;
+  margin: 0 0 16px;
+}
+.live .routeCheck.incomplete {
+  border-left-color: #8a7082;
+}
+.live .routeCheck.not_found {
+  border-left-color: #ba6a21;
+}
+.live .routeCheck b {
+  display: block;
+  margin-top: 5px;
+}
+.live .routeCheck strong {
+  font-size: 14px;
+  letter-spacing: 0;
+  margin: 10px 0 0;
+  color: var(--purple);
+}
+.live .routeCheck p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.live .routeCheck div {
+  border-left: 2px solid #dedaf4;
+  padding-left: 12px;
+}

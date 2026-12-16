@@ -14,7 +14,7 @@ export function Coach({ work, retry }) {
             ? "Refresh the evidence and check recent runbook comments before retrying "
             : "Inspect ") +
           work.key +
-          " with inspect-handover. I am the backup. Cite visible evidence and rehearse one decision at a time. Stop at any unknown approval instruction.",
+          " with inspect-handover. I am the backup. Preserve route.summary and cite any candidate. An approver alone is not a destination. Cite visible evidence and rehearse one decision at a time. Stop at any unknown approval instruction.",
       });
       fail(false);
     } catch {
@@ -40,6 +40,40 @@ export function Coach({ work, retry }) {
         </p>
       )}
     </>
+  );
+}
+export function RouteCheck({ route }) {
+  return (
+    <section
+      className={"routeCheck " + (route?.state || "incomplete")}
+      aria-label="Submission destination"
+    >
+      <small>Submission destination · evidence check</small>
+      <b>
+        {route?.summary ||
+          "Incomplete access or coverage. Cannot verify a submission destination."}
+      </b>
+      {route?.candidates?.map((c) => (
+        <div key={c.source + c.excerpt}>
+          <strong>
+            {c.source} · {c.destination}
+          </strong>
+          <p>“{c.excerpt}”</p>
+        </div>
+      ))}
+      {route?.relatedOnly?.map((c) => (
+        <details key={c.source + c.excerpt}>
+          <summary>
+            {c.source} · restricted to {c.scope} only
+          </summary>
+          <p>{c.excerpt}</p>
+        </details>
+      ))}
+      {route?.state === "candidate" && route.limited && (
+        <p>Some evidence could not be checked.</p>
+      )}
+      <p>An approver alone does not tell the backup where to submit.</p>
+    </section>
   );
 }
 export function Connected({ work, report }) {
