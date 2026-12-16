@@ -6,11 +6,13 @@ Can a backup finish a subscription credit while the usual owner is away? Rehears
 
 ## Primary demo in Jira
 
+**New site or no labels?** Follow the [first-minute guide](docs/CLEAN-SITE.md) for the sample, a visible Jira key or a matched pair of requests with one runbook each.
+
 Open **Jira → Apps → The Forgetting Company**. Choose a discovered **Leave rehearsal** or **Documented control**, select **Me**, then **Rehearse with Rovo**. A manual key and a clearly labeled sample exercise remain available on empty installs. The production Custom UI loads the Jira workspace first. The Handover Rehearsal Coach calls the same read-only evidence action exposed by Atlassian MCP. The global page asks for confirmation before creating a linked documentation task or posting an instruction to a linked Jira runbook.
 
 Start with the [90-second judge walkthrough and live evidence](SUBMISSION.md). Use the [live demo guide](docs/LIVE-DEMO.md) for sandbox data, the exact Rovo prompt, Graph and permission checks, scope requirements and remaining live proof. See the [Marketplace checklist and listing draft](docs/MARKETPLACE.md) before changing distribution or licensing.
 
-Central setup owns the registered Forge ID, authentication, deployment and installation. This repository includes the implementation and offline verification. A live AI turn, connected tenant data, installation, Jira write-back and Marketplace eligibility still require independent proof.
+Central setup owns the registered Forge ID, authentication, deployment and installation. This repository includes the implementation and offline verification. The live test lead verified the development UI, Rovo and a Studio draft on the opening cases, plus Jira write-back and retrieval on a separate case. Fresh-site installation, restricted-user checks and Marketplace eligibility remain open.
 
 ## Offline development demo
 

@@ -2,20 +2,22 @@
 
 Central setup owns the registered app and all tenant changes. Keep the existing app ID. The local build uses relative assets in dist, with no tunnel, localhost or API key dependency. Run npm ci and npm run build before central setup packages it. The [global page](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/) is the primary surface.
 
+**Starting without labels?** Use the [fresh-site guide](CLEAN-SITE.md) for exact Jira text, links, optional Confluence setup and a read-only first minute. The steps below use prepared development data.
+
 ## Judge path in the installed app
 
 Open **Jira → Apps → The Forgetting Company**. On the prepared development site the lead identified **OPS-1** as the missing-route exercise and **OPS-5** as its documented control. Those keys are examples for this tenant only. The app discovers visible issues using [Jira enhanced search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/) with the invoking user's permissions. Separate queries request up to 100 visible items per label (`handover-gap` and `documented-control`) plus 30 items updated in the last 90 days. The first row pairs the lowest-key gap and control when both exist. Filter by case type for numeric order within a project. **Show more** expands six cards at a time. Use the key field for items outside the search window. Labels describe the intended exercises, never an inferred failure.
 
 ### First minute, no writes
 
-1. Click **Leave rehearsal**. Check the source key, the owner on simulated leave and the total visible links. Choose **Me** or an owner from related work. Backup choices are simulations. Check the suggested Jira runbook and approval record. Select another link when necessary.
+1. Choose the **OPS-1** request card under **Leave rehearsal**. Check the source key, the owner on simulated leave and the total visible links. Choose **Me** or an owner from related work. Backup choices are simulations. Check the suggested Jira runbook and approval record. Select another link when necessary.
 2. Click **Rehearse with Rovo** to open the [Forge agent sidebar](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/). If needed, select **Handover Rehearsal Coach** in Rovo Chat. The button supplies a prompt. A manual alternative follows.
 
 > Use inspect-handover on OPS-1. The assignee is on leave. Cite the work, approvals and runbook evidence you can read. Rehearse one decision at a time with me as backup. Stop if an approval instruction is unknown. Do not change Jira.
 
 3. Open **View evidence**. Compare the three direct links, the Graph origin labels and the Confluence excerpt when available. Check the actual runbook text and any recent handover comments. If a repair is already visible, do not fabricate a failure.
 4. At Verify select a cited excerpt or type your own answer, then **Record my response**. At Decide, log a help request only if one was made. If stuck, click **I’m blocked here**. Choose the observed gap or write your own. For a documented Channels sign-off with no submission location, choose **Route missing**. Expand **Evidence** to inspect the cited record. Review the draft and choose **Record blocker locally**. **Edit observation** lets you correct the wording before task creation. **Review linked Jira task → Cancel** demonstrates the safeguard without a write.
-5. Click **All handovers** and select **Documented control**. Check whether the evidence is sufficient. Record three truthful responses and review them before clicking **I completed this rehearsal**. Return to **All handovers → This session** to compare. Choosing a response, opening Rovo or writing to Jira never records completion automatically.
+5. Click **All handovers** and choose the **OPS-5** request card under **Documented control**. Check whether the evidence is sufficient. Record three truthful responses and review them before clicking **I completed this rehearsal**. Return to **All handovers → This session** to compare. Choosing a response, opening Rovo or writing to Jira never records completion automatically.
 
 ### Confirmed repair in an authorized sandbox only
 
@@ -31,10 +33,7 @@ Filter **Leave rehearsal**, expand the gallery and choose a purchase-order renew
 
 ### Fresh installation
 
-- When no case is visible or search fails, choose **Try sample handover** for an explicitly fictional, resettable exercise or open any accessible issue by key. No automatic seeding or dummy Jira responses occur.
-- For real data, a sandbox owner can label a subscription request `handover-gap` and another `documented-control`. Link a distinct billing runbook, finance approval and follow-up to each. Include a check of the invoice and account, a requirement for approval, and instructions for recording the result. Document the queue, request type and evidence only in the control. The runbook and approval suggestions use title keywords and remain editable.
-- Optional Confluence evidence requires a current same-site page linked from the source via a Jira web link. Use /wiki/spaces/SPACE/pages/123/Title or /wiki/pages/viewpage.action?pageId=123. The viewer needs page access and the optional product connection. Verify as a restricted user too.
-- An [organization admin is required](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/) for Graph scopes. Rovo must be available. For writes the user needs Create Issues, Link Issues and Add Comments, a standard Task type with no extra mandatory fields and the Relates link type. Check audience and project defaults before writing.
+Follow the [four-item setup](CLEAN-SITE.md#minimal-jira-setup). An [organization admin is required](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/) for Graph scopes. For optional write tests the user needs Create Issues, Link Issues and Add Comments, a standard Task type with no extra mandatory fields and the Relates link type. Check audience and project defaults before writing.
 
 ## Five equally weighted judging criteria
 
@@ -80,8 +79,8 @@ Check the sequence **remote-links-response → api-host-self → server-info-res
 
 ## Remaining release checks
 
-The production iframe test simulates bridge traffic. SDK tests replace the network transport. Neither proves an installation or AI response. See [the live proof record](../SUBMISSION.md) for the lead's verified Jira writes and retry. Retest the new route output in the development UI, agent and MCP, then verify restricted access and a clean judge installation. No claims of measured time savings or bonus acceptance.
+The production iframe test simulates bridge traffic. SDK tests replace the network transport. Neither proves an installation or AI response. See [the live proof record](../SUBMISSION.md) for the lead's verified Jira writes and retry. The lead confirmed the gap and control distinction in the installed UI, Rovo and a Studio draft. Graph intermittently fell back to Jira REST during OPS-9 testing. Verify restricted access and a clean judge installation separately. No claims of measured time savings or bonus acceptance.
 
 ## Rovo discovery metadata
 
-The [manifest](../manifest.yml) includes `app.rovo` with the tag `handover` and keywords `handover`, `approval` and `coverage`. The central team verified that Forge CLI 16.2.0 passed remote-backed lint and deployment with this metadata in a scratch copy. Central setup still needs to lint and deploy this revision and verify that **Handover evidence** and **Inspect handover evidence** are discoverable in Studio. See the [Rovo MCP module reference](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).
+The [manifest](../manifest.yml) includes `app.rovo` with the tag `handover` and keywords `handover`, `approval` and `coverage`. The central team verified that Forge CLI 16.2.0 passed remote-backed lint and deployment with this metadata in a scratch copy. The live test lead exercised the tool in a Studio draft. Central setup should verify discovery under the new tag on the judge build. See the [Rovo MCP module reference](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).

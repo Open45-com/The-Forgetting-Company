@@ -4,6 +4,8 @@
 
 Can a backup complete the work while a colleague is away? Rehearse a decision, identify the exact instruction that would help and check the record again after a repair. Leave is simulated. Accounts, permissions, assignments and actual approval decisions stay unchanged.
 
+**On a new site**, start with the [first-minute guide](docs/CLEAN-SITE.md). It includes a no-write path and a reproducible Jira-only comparison without labels. The timed shots below use the prepared development site.
+
 ## 90-second walkthrough
 
 | Time   | Screen and action                                                                                                                                                                                   | What to look for                                                                                                                                                                                                      |
@@ -19,11 +21,7 @@ Can a backup complete the work while a colleague is away? Rehearse a decision, i
 
 ## Fresh installation
 
-1. Use an approved Forge distribution link from the organizer or installer. The link is pending in this local draft. An organization administrator should install on a Jira Cloud sandbox and approve the requested access. Connect optional same-site Confluence for page excerpts. Check Rovo access and user consent.
-2. Open **Jira → Apps → The Forgetting Company**. On an empty site choose **Try sample handover** for fictional local practice, or open a visible work item by key. Sample mode cannot establish live integration proof.
-3. For a reproducible real exercise create two fictional requests. Give one the label `handover-gap` and the other `documented-control`. For each, directly link a distinct Jira runbook, approval record and follow-up. Describe how to verify and record the request. Use the Finance hold in the first runbook and the Deal Desk instruction in the control. Add a Jira web link to a current same-site Confluence page. Verify permissions as the intended backup.
-4. For a new write test use a separate disposable case. Check Task creation, issue linking, the Relates link type, Add Comments and required project fields. Review the selected audience and source. Confirm the task once, then confirm an owner-supplied instruction on the linked Jira runbook. **Retry blocked step** refreshes evidence. If a write has an ambiguous result, check Jira before repeating it. No instruction available means the gap can stay open.
-5. Repeat with restricted access. An unavailable source must remain unverified. Check that Jira REST links still display when Graph is unavailable. See the [installation and diagnostics guide](docs/LIVE-DEMO.md).
+An approved judge installation link is pending in this draft. After installation, use **Recent work**, a visible key or **Try sample handover** on an empty site. The [four-item Jira setup](docs/CLEAN-SITE.md#minimal-jira-setup) uses two requests and two runbooks. Confluence is optional. Follow the [read-only clicks](docs/CLEAN-SITE.md#timed-walkthrough-with-zero-jira-writes) to cancel before writing. Reserve any [confirmed repair](docs/LIVE-DEMO.md#confirmed-repair-in-an-authorized-sandbox-only) for a separate disposable case.
 
 ## Real AI and tool checks
 
@@ -35,6 +33,7 @@ In Studio, select the **Handover evidence** MCP tool **Inspect handover evidence
 
 ## Evidence and limits
 
-- **Development tenant, reported by the live test lead.** Graph and Confluence returned connected evidence on OPS-41 and OPS-9. Studio found three linked Jira items and a page for OPS-1, but the earlier generated answer incorrectly treated Finance as a known route. For OPS-9 the lead verified creation of the linked documentation task OPS-49, posting of comment 84900 on OPS-10, and read-back of both on retry. These are real Jira operations on synthetic business data. They establish persistence and retrieval only.
+- **Development tenant, reported by the live test lead.** The Jira UI, Rovo and an actual Studio draft distinguished OPS-1's missing submission destination from OPS-5's cited DEALS-EXCEPTIONS queue. An earlier Studio response had treated Finance as a known destination. The subsequent comparison correctly separated approver and route. Graph and Confluence returned connected evidence on OPS-41 and OPS-9. Graph intermittently fell back to Jira REST on OPS-9. Only a returned Graph edge counts as Graph evidence.
+- **Jira write and retry.** For OPS-9 the lead verified creation of linked documentation task OPS-49, posting of comment 84900 on OPS-10 and the app's read-back of both on retry. These are real Jira operations on synthetic business data. No human completion attestation, improvement in completion rate or reduction in help requests was verified.
 - **Local verification.** Run `npm ci`, `npm test` and `npm run e2e`. The SDK transport and production iframe bridge are simulated locally. The route check uses conservative English patterns on permission-filtered excerpts. It can miss valid wording, stale instructions or qualifications outside the excerpt. Human review remains necessary. See [coverage and limits](docs/LIVE-DEMO.md) for sampling.
-- **Pending live proof.** Retest this build's UI, agent and MCP wording, restricted users and a clean judge install. Generated replies can diverge from tool results. Session metrics reset on reload. No quantified productivity gain, employee rating, Marketplace acceptance or bonus award is claimed. The [Marketplace draft and checklist](docs/MARKETPLACE.md) cover release dependencies.
+- **Pending live proof.** Verify restricted users, installation from the judge link and discovery on a clean site. Generated replies can diverge from tool results. Session metrics reset on reload. No quantified productivity gain, employee rating, Marketplace acceptance or bonus award is claimed. The [Marketplace draft and checklist](docs/MARKETPLACE.md) cover release dependencies.

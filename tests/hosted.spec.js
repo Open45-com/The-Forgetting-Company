@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { discoverRows } from "../src/rehearsal.js";
+import { inspect } from "../src/evidence.js";
 import { routeEvidence } from "../src/routes.js";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
@@ -29,6 +32,7 @@ async function setup(page, width = 1100, mode = "cases") {
         if (method === "openRovo") return true;
         if (method !== "invoke") return;
         const { functionKey, payload } = args;
+        if (mode === "clean") return window.cleanRead(functionKey, payload);
         const cases = [
           {
             key: "BIZ-12",
@@ -400,4 +404,119 @@ test("short iframe scrolls to the question and keeps the human's route observati
   await expect(frame.getByLabel(/Observed blocker/)).toHaveValue(
     /where to record the outcome/,
   );
+});
+test("clean-site guide works from unlabeled Jira records through cancel, read-only retry and matched control", async ({
+  page,
+}) => {
+  const rows = readFileSync(
+    new URL("../docs/CLEAN-SITE.md", import.meta.url),
+    "utf8",
+  )
+    .split(/\r?\n/)
+    .filter((line) => /^\|\s*[A-D]\s*\|/.test(line))
+    .map((line, i) => {
+      const [, ref, title, description] = line.split("|").map((s) => s.trim());
+      return {
+        ref,
+        title,
+        description,
+        key: "LAB-" + (i + 1),
+        id: String(i + 1),
+      };
+    });
+  expect(rows.map((row) => row.ref)).toEqual(["A", "B", "C", "D"]);
+  expect(rows[0].description).toBe(rows[1].description);
+  const instruction =
+    "Open the DEALS-EXCEPTIONS queue, select Deal Desk review, attach the supporting record and wait for a decision.";
+  expect(rows[3].description.replace(instruction + " ", "")).toBe(
+    rows[2].description,
+  );
+  const records = rows.map((row, i) => {
+    const linked = rows[(i + 2) % 4];
+    return {
+      ...row,
+      links: [{ key: linked.key, title: linked.title, relation: "relates to" }],
+    };
+  });
+  let offline = false;
+  await page.exposeFunction("cleanRead", async (name, payload) => {
+    if (name === "discover")
+      return discoverRows(
+        records.map((r) => ({
+          key: r.key,
+          fields: { summary: r.title, issuelinks: r.links, labels: [] },
+        })),
+      );
+    if (name !== "workspace") throw Error("Unexpected operation");
+    const read = async (key) => records.find((r) => r.key === key);
+    const report = await inspect(payload.key, {
+      read,
+      related: read,
+      cloud: () => "sandbox",
+      remote: async () => [],
+      latest: async () => undefined,
+      graph: async () =>
+        offline
+          ? Response.json({}, { status: 503 })
+          : Response.json({ data: { jiraWorkItemHierarchy: { edges: [] } } }),
+    });
+    return { ...(await read(payload.key)), report };
+  });
+  const { frame, click, calls } = await setup(page, 920, "clean");
+  await expect(frame.locator(".case")).toHaveCount(4);
+  await click("Refresh");
+  await click(/Recent work .*4$/);
+  await click(/Credit adjustment A/);
+  await click(/^Me$/);
+  await expect(frame.getByLabel(/Runbook .*suggested/)).toHaveValue("LAB-3");
+  await expect(frame.getByLabel(/Approval reference/)).toHaveValue("");
+  await click(/View evidence/);
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "No explicit submission destination found",
+  );
+  await expect(frame.locator(".evidence")).toContainText(
+    "Confluence · unknown",
+  );
+  const verify = async () => {
+    await click(/Check invoice INV-17 and account AC-8/);
+    await click("Record my response");
+  };
+  await verify();
+  await click("I’m blocked here");
+  await click("Route missing");
+  await expect(frame.getByLabel("Observed blocker")).toHaveValue(
+    /Source: LAB-1 .*Evidence: LAB-3/,
+  );
+  await click("Record blocker locally");
+  await click("Review linked Jira task");
+  await click("Cancel");
+  offline = true;
+  await click("Retry without another write");
+  await expect(frame.locator(".checks")).toContainText(
+    "runbook excerpt unchanged",
+  );
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "Incomplete access or coverage",
+  );
+  await expect(frame.locator(".evidence")).toContainText(
+    "Direct links come from Jira REST",
+  );
+  await click("All handovers");
+  await click(/Credit adjustment B/);
+  await click(/^Me$/);
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "LAB-4 · DEALS-EXCEPTIONS queue",
+  );
+  await expect(frame.locator(".routeCheck")).toContainText(
+    "Some evidence could not be checked",
+  );
+  await verify();
+  await expect(frame.locator(".quotes button").first()).toContainText(
+    instruction,
+  );
+  expect(
+    (await calls())
+      .filter(([m]) => m === "invoke")
+      .map(([, a]) => a.functionKey),
+  ).toEqual(["discover", "discover", "workspace", "workspace", "workspace"]);
 });
