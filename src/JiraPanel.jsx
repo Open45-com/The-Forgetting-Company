@@ -16,7 +16,13 @@ import {
   Users,
 } from "lucide-react";
 import { Observation } from "./Observation.jsx";
-import { Coach, Connected, Confirm, RouteCheck } from "./Connected.jsx";
+import {
+  Coach,
+  Connected,
+  Confirm,
+  RouteCheck,
+  graphLabel,
+} from "./Connected.jsx";
 import { start, decisions, transition, outcome } from "./rehearsal.js";
 import { citations, retryEvidence } from "./citations.js";
 import "./live.css";
@@ -389,7 +395,7 @@ function Run({ work, s, patch, send, review, back, sample, retry }) {
       <Coach work={work} retry={!!s.comment} />
       <div className="evidenceBar">
         <span>Jira REST · {work.links.length} links</span>
-        <span>Teamwork Graph · {work.report?.graph || "unavailable"}</span>
+        <span>Teamwork Graph · {graphLabel(work.report)}</span>
         <span>Confluence · {work.report?.confluence || "unavailable"}</span>
         <button
           onClick={() =>

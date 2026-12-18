@@ -69,6 +69,31 @@ test("curated graph uses site and numeric Jira ID, rechecks owners and merges du
   assert.equal(r.pages[0].excerpt, "Attach invoice");
   assert.ok(!r.questions.some((q) => q.includes("Which record")));
 });
+test("a Graph title match never fills a gap in hierarchy coverage", async () => {
+  const result = await inspect(source.key, {
+    ...io,
+    read: async () => ({
+      ...source,
+      links: [{ ...source.links[0], id: "103", title: "Billing runbook" }],
+    }),
+    graph: async () =>
+      Response.json({
+        errors: [{ extensions: { classification: "OperationNotSupported" } }],
+      }),
+    objects: async (_, { ids: [id] }) =>
+      Response.json({
+        data: {
+          objects: [
+            { id, data: { id, key: "DOC-4", summary: "Billing runbook" } },
+          ],
+        },
+      }),
+  });
+  assert.deepEqual(result.verifiedTitles, ["DOC-4"]);
+  assert.equal(result.graph, "unavailable");
+  assert.equal(result.route.state, "incomplete");
+  assert.match(result.items[0].via, /title verified/);
+});
 test("denied Graph, comments and Confluence preserve Jira evidence without leaking errors", async () => {
   const denied = async () => {
     throw Error("restricted details");

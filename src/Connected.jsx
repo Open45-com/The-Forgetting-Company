@@ -1,5 +1,11 @@
 import React, { useState } from "react";
 import { Sparkles, Network } from "lucide-react";
+export function graphLabel(report) {
+  const n = report?.verifiedTitles?.length;
+  return n
+    ? n + (n === 1 ? " title verified" : " titles verified")
+    : report?.graph || "unavailable";
+}
 export function Coach({ work, retry }) {
   const [error, fail] = useState(false);
   async function open() {
@@ -93,7 +99,7 @@ export function Connected({ work, report }) {
       </h2>
       <div className="sources">
         <span>Jira REST · {work.links.length} links</span>
-        <span>Teamwork Graph · {report?.graph || "unavailable"}</span>
+        <span>Teamwork Graph · {graphLabel(report)}</span>
         <span>Confluence · {report?.confluence || "unavailable"}</span>
       </div>
       {(!report || report.graph !== "visible") && (

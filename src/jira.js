@@ -38,6 +38,7 @@ export function snapshot(raw) {
       return item
         ? [
             {
+              id: item.id,
               key: item.key,
               title: item.fields.summary,
               relation: link.outwardIssue

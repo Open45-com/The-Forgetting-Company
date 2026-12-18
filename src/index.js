@@ -101,6 +101,8 @@ const io = {
   },
   graph: (query, variables) =>
     asUser().requestTeamworkGraph(query, variables, "tfc_handover"),
+  objects: (query, variables) =>
+    asUser().requestTeamworkGraph(query, variables, "Tfc_CheckTitles"),
   remote: (key) =>
     readEvidence("remote-links", () =>
       asUser().requestJira(route`/rest/api/3/issue/${key}/remotelink`),

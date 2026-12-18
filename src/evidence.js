@@ -1,5 +1,6 @@
 import { routeEvidence, routeResult } from "./routes.js";
 import { issueKey, plain } from "./jira.js";
+import { checkTitles } from "./checkTitles.js";
 
 export const hierarchyQuery = `query tfc_handover($workItemAri: ID!) {
   jiraWorkItemHierarchy(id: $workItemAri, kinds: [LINKED, BLOCKS, BLOCKED_BY], first: 6) {
@@ -13,6 +14,7 @@ const excerpt = (value) =>
     .slice(0, 600);
 const digits = (value) => /^[1-9]\d{0,19}$/.test(value);
 const codes = new Set([
+  "OperationNotSupported",
   "UNAUTHENTICATED",
   "UNAUTHORIZED",
   "FORBIDDEN",
@@ -90,6 +92,12 @@ async function hierarchy(work, io) {
     reason = "invalid-connection";
     const result = data?.jiraWorkItemHierarchy;
     if (!Array.isArray(result?.edges)) {
+      if (
+        io.objects &&
+        errors?.[0]?.extensions?.classification === "OperationNotSupported"
+      ) {
+        unknown.checked = await checkTitles(cloud, work.links, io.objects);
+      }
       diagnostics(
         io,
         errors?.length ? "graphql-error" : reason,
@@ -244,6 +252,7 @@ export async function inspect(key, io) {
   const rows = await Promise.allSettled(
     [...refs, ...graph.ids].map((id) => io.related(id)),
   );
+  const verifiedTitles = [];
   const connected = new Map();
   let incomplete = work.links.length > refs.length;
   for (const [i, result] of rows.entries()) {
@@ -254,6 +263,9 @@ export async function inspect(key, io) {
     }
     const item = result.value;
     const direct = work.links.find((l) => l.key === item.key);
+    const verified =
+      graph.checked?.has(item.key) && direct?.title === item.title;
+    if (verified) verifiedTitles.push(item.key);
     connected.set(item.key, {
       key: item.key,
       title: excerpt(item.title),
@@ -264,7 +276,9 @@ export async function inspect(key, io) {
           ? direct
             ? "Jira + Teamwork Graph"
             : "Teamwork Graph"
-          : "Jira",
+          : verified
+            ? "Jira · title verified by Teamwork Graph"
+            : "Jira",
       status: item.status,
       excerpt: excerpt(item.description),
     });
@@ -305,6 +319,7 @@ export async function inspect(key, io) {
       excerpt: excerpt(work.description),
     },
     graph: graph.state,
+    verifiedTitles,
     confluence: wiki.state,
     confluenceEvidence:
       wiki.state === "visible"
